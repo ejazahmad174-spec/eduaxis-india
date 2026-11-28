@@ -16,6 +16,10 @@ export type MockTestSeriesDefinition = {
 export const BSEB_LOGO_URL =
   "https://img.collegedunia.com/public/college_data/images/logos/BSEB_LOGO.png";
 
+// One subject-wise purchase unlocks all 10 planned premium tests.
+export const BSEB_CLASS_XII_BUNDLE_PRICE = 99;
+export const BSEB_CLASS_XII_PLANNED_PREMIUM_TESTS = 10;
+
 export const BSEB_CLASS_XII_SERIES: MockTestSeriesDefinition[] = [
   {
     id: "bseb-xii-accountancy",

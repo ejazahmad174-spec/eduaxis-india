@@ -2,6 +2,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import Razorpay from "razorpay";
+import { BSEB_CLASS_XII_BUNDLE_PRICE, BSEB_CLASS_XII_SERIES, BSEB_CLASS_XII_PLANNED_PREMIUM_TESTS } from "@/lib/mock-test-series";
 
 export const runtime = "nodejs";
 
@@ -53,18 +54,10 @@ export async function POST(request: Request) {
       );
     }
 
-    // Validate the requested mock test.
     const body = await request.json();
-    const mockTestId = body.mockTestId;
-
-    if (
-      typeof mockTestId !== "string" ||
-      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-        mockTestId
-      )
-    ) {
+    if (body.bundleExamCategory != null && body.mockTestId != null) {
       return NextResponse.json(
-        { error: "Invalid mock test." },
+        { error: "Choose either a subject bundle or an individual test." },
         { status: 400 }
       );
     }
@@ -73,10 +66,234 @@ export async function POST(request: Request) {
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
+    // BSEB Class XII subject series are sold as one fixed-price bundle.
+    // The server, not the browser or each test's legacy price field, decides the amount.
+    if (typeof body.bundleExamCategory === "string") {
+      const bundleExamCategory = body.bundleExamCategory;
+      const series = BSEB_CLASS_XII_SERIES.find(
+        (item) => item.examCategory === bundleExamCategory
+      );
+
+      if (!series) {
+        return NextResponse.json(
+          { error: "This subject bundle is not available for purchase." },
+          { status: 400 }
+        );
+      }
+
+      const { data: publishedPaidTests, error: bundleTestsError } = await adminClient
+        .from("mock_tests")
+        .select("id,title,created_at")
+        .eq("exam_category", bundleExamCategory)
+        .eq("access_type", "paid")
+        .eq("status", "published")
+        .order("created_at", { ascending: true });
+
+      if (bundleTestsError) {
+        console.error("Could not load the premium tests for the bundle:", bundleTestsError);
+        return NextResponse.json(
+          { error: "Could not check the published tests in this bundle." },
+          { status: 500 }
+        );
+      }
+
+      if (!publishedPaidTests?.length) {
+        return NextResponse.json(
+          { error: "This subject does not have any published premium tests yet." },
+          { status: 409 }
+        );
+      }
+
+      const anchorTest = publishedPaidTests[0];
+      const amountPaise = Math.round(BSEB_CLASS_XII_BUNDLE_PRICE * 100);
+
+      const { data: activeBundleOrder, error: activeBundleError } = await adminClient
+        .from("payment_orders")
+        .select("id")
+        .eq("student_id", userData.user.id)
+        .eq("bundle_exam_category", bundleExamCategory)
+        .eq("status", "paid")
+        .not("razorpay_payment_id", "is", null)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (activeBundleError) {
+        console.error("Bundle purchase lookup failed:", activeBundleError);
+        return NextResponse.json(
+          { error: "Could not check whether you already own this bundle." },
+          { status: 500 }
+        );
+      }
+
+      if (activeBundleOrder) {
+        return NextResponse.json(
+          { error: "You have already purchased this subject's complete premium bundle.", alreadyPurchased: true },
+          { status: 409 }
+        );
+      }
+
+      const razorpay = new Razorpay({
+        key_id: razorpayKeyId,
+        key_secret: razorpayKeySecret,
+      });
+
+      const { data: pendingBundle, error: pendingBundleError } = await adminClient
+        .from("payment_orders")
+        .select("id,amount_paise,currency,razorpay_order_id,status")
+        .eq("student_id", userData.user.id)
+        .eq("bundle_exam_category", bundleExamCategory)
+        .eq("status", "pending")
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (pendingBundleError) {
+        console.error("Pending bundle order lookup failed:", pendingBundleError);
+        return NextResponse.json(
+          { error: "Could not check your existing bundle checkout." },
+          { status: 500 }
+        );
+      }
+
+      if (pendingBundle) {
+        if (!pendingBundle.razorpay_order_id) {
+          return NextResponse.json(
+            { error: "Your bundle checkout is already being prepared. Please retry in a few seconds; you will not be charged twice." },
+            { status: 409 }
+          );
+        }
+
+        if (Number(pendingBundle.amount_paise) !== amountPaise || pendingBundle.currency !== "INR") {
+          return NextResponse.json(
+            { error: "An earlier bundle checkout has a different amount. Please contact support before retrying." },
+            { status: 409 }
+          );
+        }
+
+        try {
+          const existingOrder = await razorpay.orders.fetch(pendingBundle.razorpay_order_id);
+          if (existingOrder.status === "created" || existingOrder.status === "attempted") {
+            return NextResponse.json({
+              orderId: existingOrder.id,
+              amount: existingOrder.amount,
+              currency: existingOrder.currency,
+              keyId: razorpayKeyId,
+              productTitle: series.subject + " Premium Test Series (" + BSEB_CLASS_XII_PLANNED_PREMIUM_TESTS + " tests)",
+            });
+          }
+
+          return NextResponse.json(
+            { error: "An earlier bundle payment is no longer open. Refresh your purchase status before trying again." },
+            { status: 409 }
+          );
+        } catch (error) {
+          console.error("Existing Razorpay bundle order lookup failed:", error);
+          return NextResponse.json(
+            { error: "Could not verify your existing bundle checkout. Please try again later." },
+            { status: 502 }
+          );
+        }
+      }
+
+      const { data: paymentRecord, error: recordError } = await adminClient
+        .from("payment_orders")
+        .insert({
+          student_id: userData.user.id,
+          mock_test_id: anchorTest.id,
+          bundle_exam_category: bundleExamCategory,
+          amount_paise: amountPaise,
+          currency: "INR",
+          status: "pending",
+        })
+        .select("id")
+        .single();
+
+      if (recordError || !paymentRecord) {
+        if (recordError?.code === "23505") {
+          return NextResponse.json(
+            { error: "A bundle checkout is already being prepared. Please wait a few seconds and retry; you will not be charged twice." },
+            { status: 409 }
+          );
+        }
+        console.error("Bundle payment record creation failed:", recordError);
+        return NextResponse.json(
+          { error: "Could not create the bundle payment record." },
+          { status: 500 }
+        );
+      }
+
+      try {
+        const productTitle = series.subject + " Premium Test Series (" + BSEB_CLASS_XII_PLANNED_PREMIUM_TESTS + " tests)";
+        const order = await razorpay.orders.create({
+          amount: amountPaise,
+          currency: "INR",
+          receipt: paymentRecord.id,
+          notes: {
+            student_id: userData.user.id,
+            mock_test_id: anchorTest.id,
+            bundle_exam_category: bundleExamCategory,
+            bundle_test_count: String(BSEB_CLASS_XII_PLANNED_PREMIUM_TESTS),
+            payment_record_id: paymentRecord.id,
+          },
+        });
+
+        const { error: updateError } = await adminClient
+          .from("payment_orders")
+          .update({ razorpay_order_id: order.id })
+          .eq("id", paymentRecord.id)
+          .eq("status", "pending");
+
+        if (updateError) {
+          console.error("Saving Razorpay bundle order ID failed:", updateError);
+          await adminClient
+            .from("payment_orders")
+            .update({ status: "failed" })
+            .eq("id", paymentRecord.id)
+            .eq("status", "pending");
+          return NextResponse.json(
+            { error: "Razorpay created the bundle order, but EduAxis could not save its reference. Please retry; no checkout was opened." },
+            { status: 500 }
+          );
+        }
+
+        return NextResponse.json({
+          orderId: order.id,
+          amount: order.amount,
+          currency: order.currency,
+          keyId: razorpayKeyId,
+          productTitle,
+        });
+      } catch (error) {
+        console.error("Razorpay bundle order creation failed:", error);
+        await adminClient
+          .from("payment_orders")
+          .update({ status: "failed" })
+          .eq("id", paymentRecord.id)
+          .eq("status", "pending");
+        return NextResponse.json(
+          { error: "Razorpay could not create the bundle payment order." },
+          { status: 502 }
+        );
+      }
+    }
+
+    // Existing non-bundle mock tests (for example Bihar SLET) remain individually purchasable.
+    const mockTestId = body.mockTestId;
+    if (
+      typeof mockTestId !== "string" ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(mockTestId)
+    ) {
+      return NextResponse.json(
+        { error: "Invalid mock test." },
+        { status: 400 }
+      );
+    }
+
     // Fetch the published test and its server-side price.
     const { data: test, error: testError } = await adminClient
       .from("mock_tests")
-      .select("id, title, price, access_type, status")
+      .select("id, title, price, access_type, status, exam_category")
       .eq("id", mockTestId)
       .single();
 
@@ -91,6 +308,13 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { error: "This test is free. No payment is required." },
         { status: 400 }
+      );
+    }
+
+    if (BSEB_CLASS_XII_SERIES.some((series) => series.examCategory === test.exam_category)) {
+      return NextResponse.json(
+        { error: "This BSEB subject is sold as one ₹99 premium bundle. Please use the subject bundle purchase button." },
+        { status: 409 }
       );
     }
 

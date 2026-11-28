@@ -869,8 +869,17 @@ This permanently deletes the test and its attached questions. Tests with student
 
             {editAccess === "paid" && (
               <>
-                <label>Price (₹)</label>
+                <label>
+                  {tests.find((test) => test.id === editingId)?.exam_category?.startsWith("BSEB Class XII -")
+                    ? "Reference price per test (₹)"
+                    : "Price (₹)"}
+                </label>
                 <input type="number" min="1" step="0.01" value={editPrice} onChange={(e) => setEditPrice(e.target.value)} required />
+                {tests.find((test) => test.id === editingId)?.exam_category?.startsWith("BSEB Class XII -") && (
+                  <p className="muted">
+                    Student checkout is one ₹99 payment for the complete subject bundle of 10 premium tests. This reference price is not charged separately per test.
+                  </p>
+                )}
               </>
             )}
 
@@ -937,8 +946,13 @@ This permanently deletes the test and its attached questions. Tests with student
 
           {newAccess === "paid" && (
             <>
-              <label>Price (₹)</label>
+              <label>{examCategory.startsWith("BSEB Class XII -") ? "Reference price per test (₹)" : "Price (₹)"}</label>
               <input type="number" min="1" step="0.01" value={newPrice} onChange={(e) => setNewPrice(e.target.value)} required />
+              {examCategory.startsWith("BSEB Class XII -") && (
+                <p className="muted">
+                  Students pay ₹99 once for all 10 premium tests in this subject. This reference price is not charged separately per test.
+                </p>
+              )}
             </>
           )}
 
