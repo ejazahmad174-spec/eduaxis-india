@@ -293,7 +293,7 @@ export async function POST(request: Request) {
     // Fetch the published test and its server-side price.
     const { data: test, error: testError } = await adminClient
       .from("mock_tests")
-      .select("id, title, price, access_type, status")
+      .select("id, title, price, access_type, status, exam_category")
       .eq("id", mockTestId)
       .single();
 
@@ -308,6 +308,13 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { error: "This test is free. No payment is required." },
         { status: 400 }
+      );
+    }
+
+    if (BSEB_CLASS_XII_SERIES.some((series) => series.examCategory === test.exam_category)) {
+      return NextResponse.json(
+        { error: "This BSEB subject is sold as one ₹99 premium bundle. Please use the subject bundle purchase button." },
+        { status: 409 }
       );
     }
 
