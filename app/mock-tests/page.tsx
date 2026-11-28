@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import StudentNavigation from "@/components/student/StudentNavigation";
 import styles from "./mock-tests.module.css";
-import { BSEB_CLASS_XII_SERIES, BSEB_LOGO_URL, MOCK_TEST_SERIES_GROUPS } from "@/lib/mock-test-series";
+import { BSEB_CLASS_XII_BUNDLE_PRICE, BSEB_CLASS_XII_PLANNED_PREMIUM_TESTS, BSEB_CLASS_XII_SERIES, BSEB_LOGO_URL, MOCK_TEST_SERIES_GROUPS } from "@/lib/mock-test-series";
 
 type MockTest = {
   id: string;
@@ -68,6 +68,7 @@ export default function StudentMockTestsPage() {
 
   const [tests, setTests] = useState<MockTest[]>([]);
   const [purchasedTests, setPurchasedTests] = useState<string[]>([]);
+  const [purchasedBundles, setPurchasedBundles] = useState<string[]>([]);
   const [selectedSeriesId, setSelectedSeriesId] = useState("");
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
@@ -129,7 +130,7 @@ export default function StudentMockTestsPage() {
 
         supabase
           .from("payment_orders")
-          .select("id, mock_test_id")
+          .select("id, mock_test_id, bundle_exam_category")
           .eq("student_id", user.id)
           .eq("status", "paid")
           .not("razorpay_payment_id", "is", null),
@@ -142,17 +143,24 @@ export default function StudentMockTestsPage() {
           "Unable to load your purchase history. Please refresh the page."
         );
       } else {
-        const purchaseOrderIds = new Set(
-          (purchaseResult.data || []).map((item) => item.payment_order_id)
-        );
+        const paidOrders = paidOrderResult.data || [];
+        const purchaseOrderIds = new Set(paidOrders.map((order) => order.id));
+        const activeBundleCategories = Array.from(new Set(
+          paidOrders
+            .map((order) => order.bundle_exam_category)
+            .filter((category): category is string => !!category)
+        ));
+        const individuallyPurchased = (purchaseResult.data || [])
+          .filter((purchase) => purchaseOrderIds.has(purchase.payment_order_id))
+          .map((purchase) => purchase.mock_test_id);
+        const bundleUnlockedTests = (data || [])
+          .filter((test) => test.access_type === "paid" && activeBundleCategories.includes(test.exam_category || ""))
+          .map((test) => test.id);
 
-        // A historical purchase is not an active entitlement after its
-        // payment order has been refunded.
-        setPurchasedTests(
-          (paidOrderResult.data || [])
-            .filter((order) => purchaseOrderIds.has(order.id))
-            .map((order) => order.mock_test_id)
-        );
+        // A paid subject bundle unlocks every current and future paid test
+        // assigned to the same exam_category. Refunded orders are excluded.
+        setPurchasedBundles(activeBundleCategories);
+        setPurchasedTests(Array.from(new Set([...individuallyPurchased, ...bundleUnlockedTests])));
       }
 
       setLoading(false);
@@ -353,6 +361,111 @@ export default function StudentMockTestsPage() {
   const selectedFreeTests = selectedTests.filter((test) => test.access_type === "free");
   const selectedPremiumTests = selectedTests.filter((test) => test.access_type === "paid");
 
+  const selectedSeriesIsBundle = !!selectedSeries &&
+    !selectedSeries.isLegacy &&
+    BSEB_CLASS_XII_SERIES.some((series) => series.examCategory === selectedSeries.examCategory);
+  const selectedBundlePurchased = !!selectedSeries &&
+    purchasedBundles.includes(selectedSeries.examCategory);
+
+  async function purchaseSeriesBundle(series: SeriesView) {
+    if (!supabase || processingTest) return;
+    if (purchasedBundles.includes(series.examCategory)) {
+      setMessage("You have already purchased this subject bundle.");
+      return;
+    }
+
+    const bundleTestIds = tests
+      .filter((test) => test.exam_category === series.examCategory && test.access_type === "paid")
+      .map((test) => test.id);
+
+    if (bundleTestIds.length === 0) {
+      setMessage("The premium tests for this subject are not published yet.");
+      return;
+    }
+
+    setMessage("");
+    const { data: authData, error: authError } = await supabase.auth.getUser();
+    if (authError || !authData.user) {
+      router.replace(`/student/login?next=${encodeURIComponent("/mock-tests")}`);
+      return;
+    }
+
+    setProcessingTest(series.id);
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData.session?.access_token;
+      if (!accessToken) throw new Error("Your login session has expired. Please log in again.");
+
+      const scriptLoaded = await loadRazorpayScript();
+      if (!scriptLoaded) throw new Error("Unable to load Razorpay Checkout. Please try again.");
+
+      const orderResponse = await fetch("/api/payments/create-order", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({ bundleExamCategory: series.examCategory }),
+      });
+      const orderData = await orderResponse.json();
+      if (!orderResponse.ok) throw new Error(orderData.error || "Unable to create bundle payment order.");
+
+      const checkout = new window.Razorpay({
+        key: orderData.keyId,
+        amount: orderData.amount,
+        currency: orderData.currency,
+        name: "EduAxis India",
+        description: orderData.productTitle || `${series.subject} Premium Test Series · ${BSEB_CLASS_XII_PLANNED_PREMIUM_TESTS} tests`,
+        order_id: orderData.orderId,
+        prefill: { email: authData.user.email || "" },
+        theme: { color: "#174ea6" },
+        handler: async (response) => {
+          try {
+            setMessage("Payment received. Verifying your bundle purchase...");
+            const verifyResponse = await fetch("/api/payments/verify", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${accessToken}`,
+              },
+              body: JSON.stringify(response),
+            });
+            const verifyData = await verifyResponse.json();
+            if (!verifyResponse.ok || !verifyData.success) {
+              throw new Error(verifyData.error || "Payment verification is pending. Please contact support before retrying.");
+            }
+
+            setPurchasedBundles((previous) =>
+              previous.includes(series.examCategory) ? previous : [...previous, series.examCategory]
+            );
+            setPurchasedTests((previous) => Array.from(new Set([...previous, ...bundleTestIds])));
+            setMessage(
+              `Payment successful! All ${BSEB_CLASS_XII_PLANNED_PREMIUM_TESTS} premium tests in the ${series.subject} bundle are unlocked. Any remaining tests will unlock automatically when published.`
+            );
+          } catch (verificationError) {
+            setMessage(
+              verificationError instanceof Error
+                ? verificationError.message
+                : "Payment verification failed. Please contact support."
+            );
+          } finally {
+            setProcessingTest("");
+          }
+        },
+        modal: {
+          ondismiss: () => {
+            setProcessingTest("");
+            setMessage("Payment window closed. No bundle access was granted.");
+          },
+        },
+      });
+      checkout.open();
+    } catch (purchaseError) {
+      setMessage(purchaseError instanceof Error ? purchaseError.message : "Unable to process your bundle purchase.");
+      setProcessingTest("");
+    }
+  }
+
   function openSeries(series: SeriesView) {
     setMessage("");
     setSelectedSeriesId(series.id);
@@ -362,7 +475,7 @@ export default function StudentMockTestsPage() {
   function TestCard({ test }: { test: MockTest }) {
     const isFree = test.access_type === "free";
     const isPurchased = purchasedTests.includes(test.id);
-    const isProcessing = processingTest === test.id;
+    const isIndividualProcessing = processingTest === test.id;
 
     return (
       <article className={styles.testCard}>
@@ -378,20 +491,22 @@ export default function StudentMockTestsPage() {
         <div className={styles.testMeta}>
           <span><b>Duration:</b> {test.duration_minutes} minutes</span>
           <span><b>Total marks:</b> {test.total_marks}</span>
-          {!isFree && <span><b>Price:</b> ₹{test.price ?? 0}</span>}
+          {!isFree && !selectedSeriesIsBundle && <span><b>Price:</b> ₹{test.price ?? 0}</span>}
         </div>
 
         {isFree || isPurchased ? (
           <a className={styles.testAction} href={"/mock-tests/" + test.id}>
             {isPurchased ? "Continue Test" : "Start Free Test"} <span aria-hidden="true">→</span>
           </a>
+        ) : selectedSeriesIsBundle ? (
+          <div className={styles.bundleTestNote}>Included in the one-time ₹{BSEB_CLASS_XII_BUNDLE_PRICE} subject bundle</div>
         ) : (
           <button
             className={styles.testAction}
             onClick={() => purchaseTest(test)}
             disabled={!!processingTest}
           >
-            {isProcessing ? "Processing..." : "Purchase Test · ₹" + (test.price ?? 0)}
+            {isIndividualProcessing ? "Processing..." : "Purchase Test · ₹" + (test.price ?? 0)}
           </button>
         )}
       </article>
@@ -473,7 +588,7 @@ export default function StudentMockTestsPage() {
                             <div className={styles.stats}>
                               <span className={styles.stat}>11 tests planned</span>
                               <span className={styles.stat + " " + styles.statFree}>1 free</span>
-                              <span className={styles.stat + " " + styles.statPaid}>10 premium</span>
+                              <span className={styles.stat + " " + styles.statPaid}>10 premium · ₹{BSEB_CLASS_XII_BUNDLE_PRICE} total</span>
                             </div>
                             <div className={styles.availability}>
                               {available.length} of 11 tests currently published
@@ -600,10 +715,36 @@ export default function StudentMockTestsPage() {
             <div className={styles.sectionHeading}>
               <div>
                 <h2>Premium Mock Tests</h2>
-                <p>Unlock additional subject-wise practice tests.</p>
+                <p>One purchase unlocks the entire subject-wise premium test series.</p>
               </div>
-              <span className={styles.testCount}>{selectedPremiumTests.length} available</span>
+              <span className={styles.testCount}>{selectedPremiumTests.length} published · {selectedSeriesIsBundle ? BSEB_CLASS_XII_PLANNED_PREMIUM_TESTS : selectedPremiumTests.length} planned</span>
             </div>
+
+            {selectedSeriesIsBundle && selectedPremiumTests.length > 0 && (
+              <div className={styles.bundleOffer}>
+                <div className={styles.bundleOfferCopy}>
+                  <strong>10-Test Premium Bundle · ₹{BSEB_CLASS_XII_BUNDLE_PRICE} one-time</strong>
+                  <p>
+                    Pay once to unlock all {BSEB_CLASS_XII_PLANNED_PREMIUM_TESTS} premium tests in this subject.
+                    {selectedPremiumTests.length} are published now; the remaining tests will unlock automatically when uploaded.
+                  </p>
+                </div>
+                {selectedBundlePurchased ? (
+                  <div className={styles.bundlePurchased}>✓ Bundle purchased — all current and future premium tests in this subject are unlocked.</div>
+                ) : (
+                  <button
+                    className={styles.bundleBuyButton}
+                    onClick={() => purchaseSeriesBundle(selectedSeries)}
+                    disabled={!!processingTest}
+                  >
+                    {processingTest === selectedSeries.id
+                      ? "Opening secure checkout..."
+                      : `Unlock all 10 premium tests · ₹${BSEB_CLASS_XII_BUNDLE_PRICE}`}
+                  </button>
+                )}
+              </div>
+            )}
+
             {selectedPremiumTests.length ? (
               <div className={styles.testGrid}>
                 {selectedPremiumTests.map((test) => <TestCard key={test.id} test={test} />)}
@@ -611,7 +752,7 @@ export default function StudentMockTestsPage() {
             ) : (
               <div className={styles.emptyState}>
                 <strong>Premium tests are being prepared.</strong>
-                Published paid tests will appear here with their price and purchase option.
+                Published paid tests will appear here. The single subject-bundle purchase will be available once a premium test is published.
               </div>
             )}
           </section>
