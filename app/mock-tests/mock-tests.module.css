@@ -365,6 +365,68 @@
   cursor: pointer;
 }
 .testAction:disabled { cursor: not-allowed; opacity: .6; }
+.bundleOffer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin: 0 0 18px;
+  padding: 18px 20px;
+  border: 1px solid #b9e3df;
+  border-radius: 13px;
+  background: linear-gradient(115deg, #f0fbf9 0%, #f8fcff 100%);
+}
+.bundleOfferCopy { min-width: 0; }
+.bundleOfferCopy strong {
+  display: block;
+  color: #102b46;
+  font: 800 16px/1.4 Manrope, "Segoe UI", sans-serif;
+}
+.bundleOfferCopy p {
+  margin: 5px 0 0;
+  max-width: 760px;
+  color: #607787;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.bundleBuyButton {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 11px 17px;
+  border: 0;
+  border-radius: 9px;
+  background: #109b96;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 850;
+  cursor: pointer;
+}
+.bundleBuyButton:disabled { cursor: not-allowed; opacity: .6; }
+.bundlePurchased {
+  flex: 0 0 auto;
+  max-width: 330px;
+  color: #147849;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.55;
+}
+.bundleTestNote {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 16px;
+  padding: 9px 12px;
+  border: 1px solid #d7e9e8;
+  border-radius: 8px;
+  background: #f3fbfa;
+  color: #27716e;
+  font-size: 11px;
+  font-weight: 750;
+}
+@media (max-width: 640px) {
+  .bundleOffer { align-items: stretch; flex-direction: column; padding: 16px; }
+  .bundleBuyButton { width: 100%; }
+  .bundlePurchased { max-width: none; }
+}
 .alert {
   margin: 17px 0 0;
   padding: 13px 15px;
