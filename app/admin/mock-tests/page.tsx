@@ -21,9 +21,20 @@ type Test = {
   pass_marks?: number | null;
   instructions?: string | null;
   instructions_hi?: string | null;
+  title_ur?: string | null;
+  instructions_ur?: string | null;
 };
 
-const HEADERS = [
+type QuestionLanguageMode = "bilingual" | "hindi" | "urdu";
+
+function getQuestionLanguageMode(examCategory?: string | null): QuestionLanguageMode {
+  const category = (examCategory || "").trim().toLowerCase();
+  if (category.endsWith("urdu")) return "urdu";
+  if (category.endsWith("hindi")) return "hindi";
+  return "bilingual";
+}
+
+const BILINGUAL_HEADERS = [
   "Question (English)", "Question (Hindi)",
   "Option A (English)", "Option A (Hindi)",
   "Option B (English)", "Option B (Hindi)",
@@ -32,6 +43,22 @@ const HEADERS = [
   "Correct Option", "Explanation (English)",
   "Explanation (Hindi)", "Marks"
 ];
+
+const HINDI_HEADERS = [
+  "Question (Hindi)", "Option A (Hindi)", "Option B (Hindi)",
+  "Option C (Hindi)", "Option D (Hindi)", "Correct Option",
+  "Explanation (Hindi)", "Marks"
+];
+
+const URDU_HEADERS = [
+  "Question (Urdu)", "Option A (Urdu)", "Option B (Urdu)",
+  "Option C (Urdu)", "Option D (Urdu)", "Correct Option",
+  "Explanation (Urdu)", "Marks"
+];
+
+function getQuestionHeaders(mode: QuestionLanguageMode) {
+  return mode === "urdu" ? URDU_HEADERS : mode === "hindi" ? HINDI_HEADERS : BILINGUAL_HEADERS;
+}
 
 export default function AdminMockTests() {
   const [tests, setTests] = useState<Test[]>([]);
@@ -50,6 +77,8 @@ export default function AdminMockTests() {
   const [titleHi, setTitleHi] = useState(
     "बिहार SLET 2026 - पुस्तकालय विज्ञान - मॉक टेस्ट 1"
   );
+  const [titleUr, setTitleUr] = useState("");
+  const [instructionsUr, setInstructionsUr] = useState("");
   const [duration, setDuration] = useState("100");
   const [totalMarks, setTotalMarks] = useState("100");
   const [negative, setNegative] = useState("0");
@@ -68,6 +97,7 @@ export default function AdminMockTests() {
   const [editingId, setEditingId] = useState("");
   const [editTitle, setEditTitle] = useState("");
   const [editTitleHi, setEditTitleHi] = useState("");
+  const [editTitleUr, setEditTitleUr] = useState("");
   const [editExamCategory, setEditExamCategory] = useState("SLET - Library Science");
   const [editDuration, setEditDuration] = useState("");
   const [editTotalMarks, setEditTotalMarks] = useState("");
@@ -75,6 +105,7 @@ export default function AdminMockTests() {
   const [editPassMarks, setEditPassMarks] = useState("");
   const [editInstructions, setEditInstructions] = useState("");
   const [editInstructionsHi, setEditInstructionsHi] = useState("");
+  const [editInstructionsUr, setEditInstructionsUr] = useState("");
   const [editAccess, setEditAccess] = useState("free");
   const [editPrice, setEditPrice] = useState("0");
 
@@ -186,9 +217,15 @@ export default function AdminMockTests() {
 
       // A SECURITY DEFINER RPC performs the same admin check server-side and
       // creates the row as a draft, without relying on a client-supplied created_by.
+      const questionMode = getQuestionLanguageMode(examCategory);
+      const primaryTitle = questionMode === "bilingual" ? title.trim() : questionMode === "hindi" ? titleHi.trim() : titleUr.trim();
+      if (!primaryTitle) {
+        throw new Error(questionMode === "urdu" ? "Please enter the Urdu test title." : questionMode === "hindi" ? "Please enter the Hindi test title." : "Please enter both English and Hindi test titles.");
+      }
+
       const { data, error } = await supabase.rpc("admin_create_mock_test", {
-        p_title: title.trim(),
-        p_title_hi: titleHi.trim(),
+        p_title: questionMode === "bilingual" ? title.trim() : primaryTitle,
+        p_title_hi: questionMode === "bilingual" ? titleHi.trim() : primaryTitle,
         p_exam_category: examCategory,
         p_duration_minutes: Number(duration),
         p_total_marks: Number(totalMarks),
@@ -196,8 +233,8 @@ export default function AdminMockTests() {
         p_price: price,
         p_negative_marking: Number(negative),
         p_pass_marks: passMarks === "" ? null : Number(passMarks),
-        p_instructions: instructions,
-        p_instructions_hi: instructionsHi
+        p_instructions: questionMode === "bilingual" ? instructions : null,
+        p_instructions_hi: questionMode === "bilingual" ? instructionsHi : questionMode === "hindi" ? instructionsHi : null
       });
 
       if (error) throw error;
@@ -205,7 +242,17 @@ export default function AdminMockTests() {
         throw new Error("The database created no test record. Please refresh and check Existing Mock Tests.");
       }
 
-      const createdTest = data as Test;
+      let createdTest = data as Test;
+      if (questionMode === "urdu") {
+        const { data: urduTest, error: urduUpdateError } = await supabase
+          .from("mock_tests")
+          .update({ title_ur: titleUr.trim(), instructions_ur: instructionsUr.trim() || null })
+          .eq("id", createdTest.id)
+          .select()
+          .single();
+        if (urduUpdateError) throw urduUpdateError;
+        createdTest = urduTest as Test;
+      }
       setTests((current) => [createdTest, ...current]);
       setSelected(createdTest.id);
       setMessage("Mock test created successfully. It is saved as Draft in " + examCategory + ".");
@@ -223,6 +270,7 @@ export default function AdminMockTests() {
     setEditingId(test.id);
     setEditTitle(test.title || "");
     setEditTitleHi(test.title_hi || "");
+    setEditTitleUr(test.title_ur || "");
     setEditExamCategory(test.exam_category || "SLET - Library Science");
     setEditDuration(String(test.duration_minutes));
     setEditTotalMarks(String(test.total_marks));
@@ -234,6 +282,7 @@ export default function AdminMockTests() {
     );
     setEditInstructions(test.instructions || "");
     setEditInstructionsHi(test.instructions_hi || "");
+    setEditInstructionsUr(test.instructions_ur || "");
     setEditAccess(test.access_type || "free");
     setEditPrice(String(test.price ?? 0));
     setMessage("");
@@ -251,13 +300,16 @@ export default function AdminMockTests() {
       return;
     }
 
+    const questionMode = getQuestionLanguageMode(editExamCategory);
+    const primaryTitle = questionMode === "bilingual" ? editTitle.trim() : questionMode === "hindi" ? editTitleHi.trim() : editTitleUr.trim();
+
     if (
-      !editTitle.trim() ||
-      !editTitleHi.trim() ||
+      !primaryTitle ||
+      (questionMode === "bilingual" && !editTitleHi.trim()) ||
       Number(editDuration) <= 0 ||
       Number(editTotalMarks) <= 0
     ) {
-      setMessage("Please complete the required fields with valid values.");
+      setMessage("Please complete the title for this subject's question language, duration and total marks.");
       return;
     }
 
@@ -267,15 +319,17 @@ export default function AdminMockTests() {
     const { data, error } = await supabase
       .from("mock_tests")
       .update({
-        title: editTitle.trim(),
-        title_hi: editTitleHi.trim(),
+        title: questionMode === "bilingual" ? editTitle.trim() : primaryTitle,
+        title_hi: questionMode === "bilingual" ? editTitleHi.trim() : primaryTitle,
+        title_ur: questionMode === "urdu" ? editTitleUr.trim() : null,
         exam_category: editExamCategory,
         duration_minutes: Number(editDuration),
         total_marks: Number(editTotalMarks),
         negative_marking: Number(editNegative),
         pass_marks: editPassMarks === "" ? null : Number(editPassMarks),
-        instructions: editInstructions,
-        instructions_hi: editInstructionsHi,
+        instructions: questionMode === "bilingual" ? editInstructions : null,
+        instructions_hi: questionMode === "bilingual" ? editInstructionsHi : questionMode === "hindi" ? editInstructionsHi : null,
+        instructions_ur: questionMode === "urdu" ? editInstructionsUr : null,
         access_type: editAccess,
         price
       })
@@ -299,14 +353,19 @@ export default function AdminMockTests() {
   }
 
   function downloadTemplate() {
-    const worksheet = XLSX.utils.aoa_to_sheet([HEADERS]);
+    const selectedTest = tests.find((test) => test.id === selected);
+    const mode = getQuestionLanguageMode(selectedTest?.exam_category);
+    const headers = getQuestionHeaders(mode);
+    const worksheet = XLSX.utils.aoa_to_sheet([headers]);
     const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(
-      workbook,
-      worksheet,
-      "Bilingual Questions"
-    );
-    XLSX.writeFile(workbook, "EduAxis_Bilingual_Mock_Test_Template.xlsx");
+    const sheetName = mode === "urdu" ? "Urdu Questions" : mode === "hindi" ? "Hindi Questions" : "English Hindi Questions";
+    XLSX.utils.book_append_sheet(workbook, worksheet, sheetName);
+    const fileName = mode === "urdu"
+      ? "EduAxis_Urdu_Questions_Template.xlsx"
+      : mode === "hindi"
+        ? "EduAxis_Hindi_Questions_Template.xlsx"
+        : "EduAxis_Bilingual_Mock_Test_Template.xlsx";
+    XLSX.writeFile(workbook, fileName);
   }
 
   async function readExcel(file: File) {
@@ -314,24 +373,24 @@ export default function AdminMockTests() {
     setErrors([]);
     setMessage("");
 
+    const selectedTest = tests.find((test) => test.id === selected);
+    const mode = getQuestionLanguageMode(selectedTest?.exam_category);
+    const modeLabel = mode === "urdu" ? "Urdu" : mode === "hindi" ? "Hindi" : "English-Hindi";
+
     try {
       const buffer = await file.arrayBuffer();
       const workbook = XLSX.read(buffer, { type: "array" });
       const sheet = workbook.Sheets[workbook.SheetNames[0]];
-
       if (!sheet) throw new Error("No worksheet found in the Excel file.");
 
       const rows = XLSX.utils.sheet_to_json<any>(sheet, { defval: "" });
-
       if (!rows.length) throw new Error("No questions found in the Excel file.");
 
-      const headers = Object.keys(rows[0]).map((x) => x.trim().toLowerCase());
-      const missing = HEADERS.filter(
-        (x) => !headers.includes(x.toLowerCase())
-      );
-
+      const requiredHeaders = getQuestionHeaders(mode);
+      const headers = Object.keys(rows[0]).map((key) => key.trim().toLowerCase());
+      const missing = requiredHeaders.filter((header) => !headers.includes(header.toLowerCase()));
       if (missing.length) {
-        throw new Error("Missing column headings: " + missing.join(", "));
+        throw new Error("Missing column headings for this subject: " + missing.join(", "));
       }
 
       const parsed: any[] = [];
@@ -339,98 +398,147 @@ export default function AdminMockTests() {
       const seen = new Set<string>();
 
       rows.forEach((row, index) => {
-        const r: any = {};
-
+        const values: Record<string, any> = {};
         Object.entries(row).forEach(([key, value]) => {
-          r[key.trim().toLowerCase()] = value;
+          values[key.trim().toLowerCase()] = value;
         });
 
-        const question = String(r["question (english)"] || "").trim();
-        const questionHi = String(r["question (hindi)"] || "").trim();
-
-        const a = String(r["option a (english)"] || "").trim();
-        const aHi = String(r["option a (hindi)"] || "").trim();
-        const b = String(r["option b (english)"] || "").trim();
-        const bHi = String(r["option b (hindi)"] || "").trim();
-        const c = String(r["option c (english)"] || "").trim();
-        const cHi = String(r["option c (hindi)"] || "").trim();
-        const d = String(r["option d (english)"] || "").trim();
-        const dHi = String(r["option d (hindi)"] || "").trim();
-
-        const correct = String(r["correct option"] || "")
-          .trim()
-          .toUpperCase();
-
-        const explanation = String(
-          r["explanation (english)"] || ""
-        ).trim();
-
-        const explanationHi = String(
-          r["explanation (hindi)"] || ""
-        ).trim();
-
-        const marks =
-          r.marks === "" || r.marks === undefined ? 1 : Number(r.marks);
-
+        const value = (key: string) => String(values[key] ?? "").trim();
+        const correct = value("correct option").toUpperCase();
+        const marks = values.marks === "" || values.marks === undefined ? 1 : Number(values.marks);
         const rowNumber = index + 2;
+        let questionIdentity = "";
+        let questionRecord: any = null;
 
-        if (!question) problems.push(`Row ${rowNumber}: English question is missing.`);
-        if (!questionHi) problems.push(`Row ${rowNumber}: Hindi question is missing.`);
-        if (!a || !b || !c || !d) {
-          problems.push(`Row ${rowNumber}: All English options are required.`);
+        if (mode === "bilingual") {
+          const question = value("question (english)");
+          const questionHi = value("question (hindi)");
+          const options = {
+            A: value("option a (english)"),
+            B: value("option b (english)"),
+            C: value("option c (english)"),
+            D: value("option d (english)")
+          };
+          const optionsHi = {
+            A: value("option a (hindi)"),
+            B: value("option b (hindi)"),
+            C: value("option c (hindi)"),
+            D: value("option d (hindi)")
+          };
+          const explanation = value("explanation (english)");
+          const explanationHi = value("explanation (hindi)");
+
+          if (!question) problems.push(`Row ${rowNumber}: English question is missing.`);
+          if (!questionHi) problems.push(`Row ${rowNumber}: Hindi question is missing.`);
+          if (Object.values(options).some((text) => !text)) problems.push(`Row ${rowNumber}: All English options are required.`);
+          if (Object.values(optionsHi).some((text) => !text)) problems.push(`Row ${rowNumber}: All Hindi options are required.`);
+
+          questionIdentity = question.toLocaleLowerCase();
+          questionRecord = {
+            question_text: question,
+            question_text_hi: questionHi,
+            options,
+            options_hi: optionsHi,
+            correct_option: correct,
+            explanation: explanation || null,
+            explanation_hi: explanationHi || null,
+            marks,
+            sort_order: index + 1
+          };
+          if (questionHi && seen.has(questionHi.toLocaleLowerCase())) {
+            problems.push(`Row ${rowNumber}: Duplicate Hindi question.`);
+          }
+          if (questionIdentity && seen.has(questionIdentity)) {
+            problems.push(`Row ${rowNumber}: Duplicate English question.`);
+          }
+          if (questionHi) seen.add(questionHi.toLocaleLowerCase());
+        } else if (mode === "hindi") {
+          const questionHi = value("question (hindi)");
+          const optionsHi = {
+            A: value("option a (hindi)"),
+            B: value("option b (hindi)"),
+            C: value("option c (hindi)"),
+            D: value("option d (hindi)")
+          };
+          const explanationHi = value("explanation (hindi)");
+
+          if (!questionHi) problems.push(`Row ${rowNumber}: Hindi question is missing.`);
+          if (Object.values(optionsHi).some((text) => !text)) problems.push(`Row ${rowNumber}: All four Hindi options are required.`);
+
+          questionIdentity = questionHi.toLocaleLowerCase();
+          // The legacy non-null English columns retain the same Hindi text for
+          // schema compatibility. The student interface only reads Hindi fields.
+          questionRecord = {
+            question_text: questionHi,
+            question_text_hi: questionHi,
+            options: optionsHi,
+            options_hi: optionsHi,
+            correct_option: correct,
+            explanation: explanationHi || null,
+            explanation_hi: explanationHi || null,
+            marks,
+            sort_order: index + 1
+          };
+        } else {
+          const questionUr = value("question (urdu)");
+          const optionsUr = {
+            A: value("option a (urdu)"),
+            B: value("option b (urdu)"),
+            C: value("option c (urdu)"),
+            D: value("option d (urdu)")
+          };
+          const explanationUr = value("explanation (urdu)");
+
+          if (!questionUr) problems.push(`Row ${rowNumber}: Urdu question is missing.`);
+          if (Object.values(optionsUr).some((text) => !text)) problems.push(`Row ${rowNumber}: All four Urdu options are required.`);
+
+          questionIdentity = questionUr.toLocaleLowerCase();
+          // The legacy required columns mirror the Urdu source; students are
+          // served question_text_ur/options_ur only and never see a translation.
+          questionRecord = {
+            question_text: questionUr,
+            question_text_ur: questionUr,
+            options: optionsUr,
+            options_ur: optionsUr,
+            correct_option: correct,
+            explanation: explanationUr || null,
+            explanation_ur: explanationUr || null,
+            marks,
+            sort_order: index + 1
+          };
         }
-        if (!aHi || !bHi || !cHi || !dHi) {
-          problems.push(`Row ${rowNumber}: All Hindi options are required.`);
-        }
+
         if (!["A", "B", "C", "D"].includes(correct)) {
           problems.push(`Row ${rowNumber}: Correct Option must be A, B, C or D.`);
         }
         if (!Number.isFinite(marks) || marks <= 0) {
           problems.push(`Row ${rowNumber}: Marks must be positive.`);
         }
-
-        const englishKey = question.toLowerCase();
-        const hindiKey = questionHi.toLowerCase();
-
-        if (englishKey && seen.has(englishKey)) {
-          problems.push(`Row ${rowNumber}: Duplicate English question.`);
+        if (questionIdentity && seen.has(questionIdentity)) {
+          problems.push(`Row ${rowNumber}: Duplicate question in the selected language.`);
         }
-        if (hindiKey && seen.has(hindiKey)) {
-          problems.push(`Row ${rowNumber}: Duplicate Hindi question.`);
-        }
-
-        if (englishKey) seen.add(englishKey);
-        if (hindiKey) seen.add(hindiKey);
+        if (questionIdentity) seen.add(questionIdentity);
 
         if (
-          question && questionHi &&
-          a && aHi && b && bHi && c && cHi && d && dHi &&
+          questionIdentity &&
           ["A", "B", "C", "D"].includes(correct) &&
-          Number.isFinite(marks) && marks > 0
+          Number.isFinite(marks) && marks > 0 &&
+          (mode === "bilingual"
+            ? !!questionRecord.question_text_hi && Object.values(questionRecord.options_hi).every(Boolean) && Object.values(questionRecord.options).every(Boolean)
+            : mode === "hindi"
+              ? !!questionRecord.question_text_hi && Object.values(questionRecord.options_hi).every(Boolean)
+              : !!questionRecord.question_text_ur && Object.values(questionRecord.options_ur).every(Boolean))
         ) {
-          parsed.push({
-            question_text: question,
-            question_text_hi: questionHi,
-            options: { A: a, B: b, C: c, D: d },
-            options_hi: { A: aHi, B: bHi, C: cHi, D: dHi },
-            correct_option: correct,
-            explanation: explanation || null,
-            explanation_hi: explanationHi || null,
-            marks,
-            sort_order: index + 1
-          });
+          parsed.push(questionRecord);
         }
       });
 
       setErrors(problems);
       setPreview(parsed);
-
       if (problems.length) {
-        setMessage("Please correct the errors in Excel and select the file again.");
+        setMessage("Please correct the Excel errors and select the file again.");
       } else {
-        setMessage(
-          `${parsed.length} bilingual questions passed validation. Review before uploading.`
-        );
+        setMessage(`${parsed.length} ${modeLabel} questions passed validation. Review them before uploading.`);
       }
     } catch (error: any) {
       setMessage(error.message || "Unable to read this Excel file.");
@@ -440,18 +548,22 @@ export default function AdminMockTests() {
   async function uploadQuestions() {
     if (!supabase || !selected || !preview.length || errors.length) return;
 
+    const mode = getQuestionLanguageMode(tests.find((test) => test.id === selected)?.exam_category);
+    const getIdentity = (question: any) => (
+      mode === "urdu" ? question.question_text_ur :
+      mode === "hindi" ? question.question_text_hi :
+      question.question_text
+    );
     const existing = new Set<string>();
-
-    questions.forEach((q) => {
-      if (q.question_text) existing.add(q.question_text.trim().toLowerCase());
-      if (q.question_text_hi) existing.add(q.question_text_hi.trim().toLowerCase());
+    questions.forEach((question) => {
+      const identity = getIdentity(question);
+      if (identity) existing.add(String(identity).trim().toLocaleLowerCase());
     });
 
-    const fresh = preview.filter(
-      (q) =>
-        !existing.has(q.question_text.trim().toLowerCase()) &&
-        !existing.has(q.question_text_hi.trim().toLowerCase())
-    );
+    const fresh = preview.filter((question) => {
+      const identity = getIdentity(question);
+      return identity && !existing.has(String(identity).trim().toLocaleLowerCase());
+    });
 
     if (!fresh.length) {
       setMessage("All these questions already exist in this test.");
@@ -459,43 +571,31 @@ export default function AdminMockTests() {
     }
 
     const start =
-      questions.reduce(
-        (max, q) => Math.max(max, q.sort_order || 0),
-        0
-      ) + 1;
+      questions.reduce((max, question) => Math.max(max, question.sort_order || 0), 0) + 1;
 
     setBusy(true);
-
     const { error } = await supabase
       .from("mock_test_questions")
-      .insert(
-        fresh.map((q, i) => ({
-          ...q,
-          mock_test_id: selected,
-          sort_order: start + i
-        }))
-      );
+      .insert(fresh.map((question, index) => ({
+        ...question,
+        mock_test_id: selected,
+        sort_order: start + index
+      })));
 
     if (error) {
       setMessage("Upload failed: " + error.message);
     } else {
       setMessage(
-        `${fresh.length} bilingual questions uploaded successfully. ${
-          preview.length - fresh.length
-        } duplicates skipped.`
+        `${fresh.length} questions uploaded successfully. ${preview.length - fresh.length} duplicates skipped.`
       );
-
       setPreview([]);
-
       const { data } = await supabase
         .from("mock_test_questions")
         .select("*")
         .eq("mock_test_id", selected)
         .order("sort_order");
-
       setQuestions(data || []);
     }
-
     setBusy(false);
   }
 
@@ -510,7 +610,7 @@ export default function AdminMockTests() {
         // Reload questions before publishing so the check uses current database data.
         const { data: questionRows, error: questionError } = await supabase
           .from("mock_test_questions")
-          .select("id, question_text, question_text_hi, options, options_hi, correct_option, marks")
+          .select("id, question_text, question_text_hi, question_text_ur, options, options_hi, options_ur, correct_option, marks")
           .eq("mock_test_id", test.id)
           .order("sort_order");
 
@@ -522,17 +622,24 @@ export default function AdminMockTests() {
           return;
         }
 
-        if (!test.title?.trim()) {
-          setMessage("Publishing blocked: the test title is required.");
+        const questionMode = getQuestionLanguageMode(test.exam_category);
+        const displayTitle = questionMode === "urdu"
+          ? (test.title_ur || "")
+          : questionMode === "hindi"
+            ? (test.title_hi || "")
+            : test.title;
+
+        if (!displayTitle?.trim()) {
+          setMessage("Publishing blocked: the test title in its required question language is missing.");
           return;
         }
 
-        const duplicatePublished = tests.find(
-          (item) =>
-            item.id !== test.id &&
-            item.status === "published" &&
-            item.title.trim().toLocaleLowerCase() === test.title.trim().toLocaleLowerCase()
-        );
+        const duplicatePublished = tests.find((item) => {
+          if (item.id === test.id || item.status !== "published") return false;
+          const itemMode = getQuestionLanguageMode(item.exam_category);
+          const itemTitle = itemMode === "urdu" ? item.title_ur : itemMode === "hindi" ? item.title_hi : item.title;
+          return !!itemTitle && itemTitle.trim().toLocaleLowerCase() === displayTitle.trim().toLocaleLowerCase();
+        });
 
         if (duplicatePublished) {
           setMessage(
@@ -580,17 +687,28 @@ export default function AdminMockTests() {
 
           const options = question.options || {};
           const optionsHi = question.options_hi || {};
+          const optionsUr = question.options_ur || {};
+          const hasFourOptions = (source: Record<string, string>) =>
+            ["A", "B", "C", "D"].every((key) =>
+              typeof source[key] === "string" && source[key].trim().length > 0
+            );
+
+          const languageContentValid = questionMode === "bilingual"
+            ? typeof question.question_text === "string" &&
+              question.question_text.trim().length > 0 &&
+              typeof question.question_text_hi === "string" &&
+              question.question_text_hi.trim().length > 0 &&
+              hasFourOptions(options) && hasFourOptions(optionsHi)
+            : questionMode === "hindi"
+              ? typeof question.question_text_hi === "string" &&
+                question.question_text_hi.trim().length > 0 &&
+                hasFourOptions(optionsHi)
+              : typeof question.question_text_ur === "string" &&
+                question.question_text_ur.trim().length > 0 &&
+                hasFourOptions(optionsUr);
+
           const valid =
-            typeof question.question_text === "string" &&
-            question.question_text.trim().length > 0 &&
-            typeof question.question_text_hi === "string" &&
-            question.question_text_hi.trim().length > 0 &&
-            ["A", "B", "C", "D"].every(
-              (key) => typeof options[key] === "string" && options[key].trim().length > 0
-            ) &&
-            ["A", "B", "C", "D"].every(
-              (key) => typeof optionsHi[key] === "string" && optionsHi[key].trim().length > 0
-            ) &&
+            languageContentValid &&
             ["A", "B", "C", "D"].includes(question.correct_option) &&
             Number.isFinite(Number(question.marks)) &&
             Number(question.marks) > 0;
@@ -604,7 +722,7 @@ export default function AdminMockTests() {
             ? ` and ${invalidQuestions.length - 8} more`
             : "";
           setMessage(
-            `Publishing blocked: complete the English/Hindi question text, all four options, correct option and positive marks for question(s) ${shown}${extra}.`
+            `Publishing blocked: complete the required ${questionMode === "urdu" ? "Urdu" : questionMode === "hindi" ? "Hindi" : "English and Hindi"} question text, all four options, correct option and positive marks for question(s) ${shown}${extra}.`
           );
           return;
         }
@@ -617,7 +735,7 @@ export default function AdminMockTests() {
         }
 
         const confirmed = window.confirm(
-          `Publish "${test.title}"?\n\nQuestions: ${publishQuestions.length}\nMaximum marks: ${Number(test.total_marks).toFixed(2)}\nAccess: ${test.access_type === "paid" ? `Paid (₹${Number(test.price).toFixed(2)})` : "Free"}\n\nStudents will be able to see this test.`
+          `Publish "${displayTitle}"?\n\nQuestions: ${publishQuestions.length}\nMaximum marks: ${Number(test.total_marks).toFixed(2)}\nAccess: ${test.access_type === "paid" ? `Paid (₹${Number(test.price).toFixed(2)})` : "Free"}\n\nStudents will be able to see this test.`
         );
 
         if (!confirmed) return;
@@ -734,6 +852,8 @@ This permanently deletes the test and its attached questions. Tests with student
   }
 
   const selectedTest = tests.find((t) => t.id === selected);
+  const selectedQuestionMode = getQuestionLanguageMode(selectedTest?.exam_category);
+  const selectedQuestionLanguageLabel = selectedQuestionMode === "urdu" ? "Urdu" : selectedQuestionMode === "hindi" ? "Hindi" : "English-Hindi";
 
   return (
     <div className="admin-shell">
@@ -806,7 +926,7 @@ This permanently deletes the test and its attached questions. Tests with student
       `}</style>
 
       <h1>Mock Test Management</h1>
-      <p>Create bilingual tests and upload English-Hindi questions using Excel.</p>
+      <p>Create English-Hindi bilingual tests, Hindi-only tests, or Urdu-only tests. Question upload templates adapt to the selected subject.</p>
       <p><a href="/admin/dashboard">← Back to Admin Dashboard</a></p>
 
       {message && <div className="notice">{message}</div>}
@@ -826,11 +946,24 @@ This permanently deletes the test and its attached questions. Tests with student
           <h2>Edit Existing Mock Test</h2>
 
           <form onSubmit={saveEditedTest}>
-            <label>Test title (English)</label>
-            <input value={editTitle} onChange={(e) => setEditTitle(e.target.value)} required />
-
-            <label>Test title (Hindi)</label>
-            <input value={editTitleHi} onChange={(e) => setEditTitleHi(e.target.value)} required />
+            {getQuestionLanguageMode(editExamCategory) === "bilingual" ? (
+              <>
+                <label>Test title (English)</label>
+                <input value={editTitle} onChange={(e) => setEditTitle(e.target.value)} required />
+                <label>Test title (Hindi)</label>
+                <input value={editTitleHi} onChange={(e) => setEditTitleHi(e.target.value)} required />
+              </>
+            ) : getQuestionLanguageMode(editExamCategory) === "hindi" ? (
+              <>
+                <label>Test title (Hindi only)</label>
+                <input value={editTitleHi} onChange={(e) => setEditTitleHi(e.target.value)} required />
+              </>
+            ) : (
+              <>
+                <label>Test title (Urdu only)</label>
+                <input dir="rtl" lang="ur" value={editTitleUr} onChange={(e) => setEditTitleUr(e.target.value)} required />
+              </>
+            )}
 
             <label>Test series / Examination</label>
             <select value={editExamCategory} onChange={(e) => setEditExamCategory(e.target.value)} required>
@@ -883,11 +1016,24 @@ This permanently deletes the test and its attached questions. Tests with student
               </>
             )}
 
-            <label>Student instructions (English)</label>
-            <textarea rows={3} value={editInstructions} onChange={(e) => setEditInstructions(e.target.value)} />
-
-            <label>Student instructions (Hindi)</label>
-            <textarea rows={3} value={editInstructionsHi} onChange={(e) => setEditInstructionsHi(e.target.value)} />
+            {getQuestionLanguageMode(editExamCategory) === "bilingual" ? (
+              <>
+                <label>Student instructions (English)</label>
+                <textarea rows={3} value={editInstructions} onChange={(e) => setEditInstructions(e.target.value)} />
+                <label>Student instructions (Hindi)</label>
+                <textarea rows={3} value={editInstructionsHi} onChange={(e) => setEditInstructionsHi(e.target.value)} />
+              </>
+            ) : getQuestionLanguageMode(editExamCategory) === "hindi" ? (
+              <>
+                <label>Student instructions (Hindi only)</label>
+                <textarea rows={3} value={editInstructionsHi} onChange={(e) => setEditInstructionsHi(e.target.value)} />
+              </>
+            ) : (
+              <>
+                <label>Student instructions (Urdu only)</label>
+                <textarea rows={3} dir="rtl" lang="ur" value={editInstructionsUr} onChange={(e) => setEditInstructionsUr(e.target.value)} />
+              </>
+            )}
 
             <button type="submit" disabled={busy}>
               {busy ? "Saving..." : "Save Test Changes"}
@@ -903,11 +1049,24 @@ This permanently deletes the test and its attached questions. Tests with student
         <h2>Create a New Mock Test</h2>
 
         <form onSubmit={createTest}>
-          <label>Test title (English)</label>
-          <input value={title} onChange={(e) => setTitle(e.target.value)} required />
-
-          <label>Test title (Hindi)</label>
-          <input value={titleHi} onChange={(e) => setTitleHi(e.target.value)} required />
+          {getQuestionLanguageMode(examCategory) === "bilingual" ? (
+            <>
+              <label>Test title (English)</label>
+              <input value={title} onChange={(e) => setTitle(e.target.value)} required />
+              <label>Test title (Hindi)</label>
+              <input value={titleHi} onChange={(e) => setTitleHi(e.target.value)} required />
+            </>
+          ) : getQuestionLanguageMode(examCategory) === "hindi" ? (
+            <>
+              <label>Test title (Hindi only)</label>
+              <input value={titleHi} onChange={(e) => setTitleHi(e.target.value)} required />
+            </>
+          ) : (
+            <>
+              <label>Test title (Urdu only)</label>
+              <input dir="rtl" lang="ur" value={titleUr} onChange={(e) => setTitleUr(e.target.value)} required />
+            </>
+          )}
 
           <label>Test series / Examination</label>
           <select value={examCategory} onChange={(e) => setExamCategory(e.target.value)} required>
@@ -956,11 +1115,24 @@ This permanently deletes the test and its attached questions. Tests with student
             </>
           )}
 
-          <label>Student instructions (English)</label>
-          <textarea value={instructions} onChange={(e) => setInstructions(e.target.value)} rows={3} />
-
-          <label>Student instructions (Hindi)</label>
-          <textarea value={instructionsHi} onChange={(e) => setInstructionsHi(e.target.value)} rows={3} />
+          {getQuestionLanguageMode(examCategory) === "bilingual" ? (
+            <>
+              <label>Student instructions (English)</label>
+              <textarea value={instructions} onChange={(e) => setInstructions(e.target.value)} rows={3} />
+              <label>Student instructions (Hindi)</label>
+              <textarea value={instructionsHi} onChange={(e) => setInstructionsHi(e.target.value)} rows={3} />
+            </>
+          ) : getQuestionLanguageMode(examCategory) === "hindi" ? (
+            <>
+              <label>Student instructions (Hindi only)</label>
+              <textarea value={instructionsHi} onChange={(e) => setInstructionsHi(e.target.value)} rows={3} />
+            </>
+          ) : (
+            <>
+              <label>Student instructions (Urdu only)</label>
+              <textarea dir="rtl" lang="ur" value={instructionsUr} onChange={(e) => setInstructionsUr(e.target.value)} rows={3} />
+            </>
+          )}
 
           <p>
             <strong>Examination:</strong> {examCategory} |
@@ -980,8 +1152,14 @@ This permanently deletes the test and its attached questions. Tests with student
 
         {tests.map((test) => (
           <div key={test.id} style={{ borderBottom: "1px solid #ddd", padding: "12px 0" }}>
-            <strong>{test.title}</strong>
-            {test.title_hi && <p>{test.title_hi}</p>}
+            <strong>{
+              getQuestionLanguageMode(test.exam_category) === "urdu"
+                ? test.title_ur || "Urdu title not set"
+                : getQuestionLanguageMode(test.exam_category) === "hindi"
+                  ? test.title_hi || "Hindi title not set"
+                  : test.title
+            }</strong>
+            {getQuestionLanguageMode(test.exam_category) === "bilingual" && test.title_hi && <p>{test.title_hi}</p>}
             <p>
               {test.exam_category} · {test.duration_minutes} minutes ·
               {" "}{test.total_marks} marks · {test.access_type === "paid" ? `Paid · ₹${test.price ?? 0}` : "Free"} · {test.status}
@@ -1009,18 +1187,27 @@ This permanently deletes the test and its attached questions. Tests with student
       </section>
 
       <section className="card">
-        <h2>Bilingual Excel Question Upload</h2>
+        <h2>Subject-specific Excel Question Upload</h2>
 
         {selectedTest ? (
           <>
-            <p><strong>Selected test:</strong> {selectedTest.title}</p>
-            <p>
-              Every question and all four options must be entered in both
-              English and Hindi. The correct option is shared by both languages.
-            </p>
+            <p><strong>Selected test:</strong> {
+              selectedQuestionMode === "urdu"
+                ? selectedTest.title_ur || selectedTest.title
+                : selectedQuestionMode === "hindi"
+                  ? selectedTest.title_hi || selectedTest.title
+                  : selectedTest.title
+            }</p>
+            {selectedQuestionMode === "bilingual" ? (
+              <p>Enter every question and all four options in both English and Hindi. The correct option is shared by both languages.</p>
+            ) : selectedQuestionMode === "hindi" ? (
+              <p>Hindi subject: enter the question, all four options and explanation in Hindi only. Students will see Hindi only.</p>
+            ) : (
+              <p dir="rtl" lang="ur">اردو مضمون: سوال، چاروں اختیارات اور وضاحت صرف اردو میں درج کریں۔ طلبہ کو صرف اردو دکھائی جائے گی۔</p>
+            )}
 
             <button type="button" onClick={downloadTemplate}>
-              Download Bilingual Excel Template
+              Download {selectedQuestionLanguageLabel} Excel Template
             </button>
 
             <label>Upload completed Excel file (.xlsx or .xls)</label>
@@ -1036,13 +1223,19 @@ This permanently deletes the test and its attached questions. Tests with student
 
             {preview.length > 0 && (
               <>
-                <h3>Preview: {preview.length} valid bilingual questions</h3>
+                <h3>Preview: {preview.length} valid {selectedQuestionLanguageLabel} questions</h3>
                 <table>
                   <thead>
                     <tr>
                       <th>#</th>
-                      <th>Question (English)</th>
-                      <th>Question (Hindi)</th>
+                      {selectedQuestionMode === "bilingual" ? (
+                        <>
+                          <th>Question (English)</th>
+                          <th>Question (Hindi)</th>
+                        </>
+                      ) : (
+                        <th>Question ({selectedQuestionLanguageLabel})</th>
+                      )}
                       <th>Correct answer</th>
                       <th>Marks</th>
                     </tr>
@@ -1051,8 +1244,14 @@ This permanently deletes the test and its attached questions. Tests with student
                     {preview.slice(0, 5).map((q, i) => (
                       <tr key={i}>
                         <td>{i + 1}</td>
-                        <td>{q.question_text}</td>
-                        <td>{q.question_text_hi}</td>
+                        {selectedQuestionMode === "bilingual" ? (
+                          <>
+                            <td>{q.question_text}</td>
+                            <td>{q.question_text_hi}</td>
+                          </>
+                        ) : (
+                          <td>{selectedQuestionMode === "urdu" ? q.question_text_ur : q.question_text_hi}</td>
+                        )}
                         <td>{q.correct_option}</td>
                         <td>{q.marks}</td>
                       </tr>
@@ -1083,8 +1282,14 @@ This permanently deletes the test and its attached questions. Tests with student
 
         {questions.map((q, i) => (
           <div key={q.id} style={{ borderBottom: "1px solid #ddd", padding: 10 }}>
-            <strong>{i + 1}. {q.question_text}</strong>
-            {q.question_text_hi && <p>{q.question_text_hi}</p>}
+            <strong>{i + 1}. {
+              selectedQuestionMode === "urdu"
+                ? q.question_text_ur || q.question_text
+                : selectedQuestionMode === "hindi"
+                  ? q.question_text_hi || q.question_text
+                  : q.question_text
+            }</strong>
+            {selectedQuestionMode === "bilingual" && q.question_text_hi && <p>{q.question_text_hi}</p>}
             <p>Correct answer: {q.correct_option} | Marks: {q.marks}</p>
             <button onClick={() => deleteQuestion(q.id)}>Delete question</button>
           </div>

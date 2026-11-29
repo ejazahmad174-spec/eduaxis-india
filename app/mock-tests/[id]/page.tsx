@@ -5,16 +5,31 @@ import { useParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import StudentNavigation from "@/components/student/StudentNavigation";
 
-type Language = "en" | "hi";
+type Language = "en" | "hi" | "ur";
+type LanguageMode = "bilingual" | "hi" | "ur";
+
+function getLanguageMode(examCategory?: string | null): LanguageMode {
+  const category = (examCategory || "").trim().toLowerCase();
+  if (category.endsWith("urdu")) return "ur";
+  if (category.endsWith("hindi")) return "hi";
+  return "bilingual";
+}
+
+function getDefaultLanguage(examCategory?: string | null): Language {
+  const mode = getLanguageMode(examCategory);
+  return mode === "bilingual" ? "en" : mode;
+}
 type OptionKey = "A" | "B" | "C" | "D";
 type ExamOptions = Record<OptionKey, string>;
 
 type ExamQuestion = {
   id: string;
   question_text: string;
-  question_text_hi?: string;
+  question_text_hi?: string | null;
+  question_text_ur?: string | null;
   options: ExamOptions;
-  options_hi?: ExamOptions;
+  options_hi?: ExamOptions | null;
+  options_ur?: ExamOptions | null;
   marks: number;
   sort_order: number;
 };
@@ -28,8 +43,11 @@ type ExamData = {
   attempt_id: string;
   test_title: string;
   test_title_hi?: string;
+  test_title_ur?: string;
   instructions?: string;
   instructions_hi?: string;
+  instructions_ur?: string;
+  exam_category?: string | null;
   duration_minutes: number;
   total_marks: number;
   negative_marking: number;
@@ -43,8 +61,11 @@ type ExamData = {
 type MockTestPreview = {
   title: string;
   title_hi?: string | null;
+  title_ur?: string | null;
   instructions?: string | null;
   instructions_hi?: string | null;
+  instructions_ur?: string | null;
+  exam_category: string;
   duration_minutes: number | null;
   total_marks: number | null;
   negative_marking: number;
@@ -53,12 +74,15 @@ type MockTestPreview = {
 type ReviewQuestion = {
   question_id: string;
   question_text: string;
-  question_text_hi?: string;
+  question_text_hi?: string | null;
+  question_text_ur?: string | null;
   options: ExamOptions;
-  options_hi?: ExamOptions;
+  options_hi?: ExamOptions | null;
+  options_ur?: ExamOptions | null;
   correct_option: OptionKey;
   explanation?: string | null;
   explanation_hi?: string | null;
+  explanation_ur?: string | null;
   selected_option: OptionKey | null;
   is_correct: boolean;
   awarded_marks: number;
@@ -78,6 +102,7 @@ type ReviewFilter = "all" | "correct" | "incorrect" | "unanswered";
 type StoredExamUi = { current?: number; marked?: string[]; visited?: string[] };
 
 const optionKeys: OptionKey[] = ["A", "B", "C", "D"];
+const emptyOptions: ExamOptions = { A: "", B: "", C: "", D: "" };
 
 const labels = {
   en: {
@@ -112,6 +137,20 @@ const labels = {
     strongAccuracy: "Good accuracy. Keep strengthening your consistency.",
     improveAccuracy: "Review the incorrect answers and revisit the underlying concepts.",
     unansweredAdvice: "You left some questions unanswered. Practise time allocation and question selection.",
+    secureMode: "SECURE EXAMINATION MODE", examMode: "EDUAXIS INDIA · EXAMINATION MODE", examReport: "EDUAXIS INDIA · MOCK TEST REPORT",
+    resultCalculation: "Your results are calculated from the submitted answers and the test marking rules.",
+    resultAnalysisHint: "Understand your marks, accuracy and test coverage at a glance.",
+    timeRemaining: "Time remaining", mcq: "MCQ", questionFormat: "Question format",
+    minutes: "min", marks: "marks", perIncorrectAnswer: "marks per incorrect answer.",
+    loading: "Loading examination…", submitting: "Submitting…", questionNavigation: "Question navigation",
+    instructionsList: [
+      "All questions are multiple-choice questions with four options.",
+      "Select one option. Your answers are saved automatically as you work.",
+      "Move between questions using the question palette.",
+      "Use Mark for Review to flag a question and return to it later.",
+      "The countdown follows the server-side deadline and continues if you refresh.",
+      "After submission, your score and question-wise answer analysis will be available."
+    ],
   },
   hi: {
     back: "मॉक टेस्ट पर वापस जाएँ", instructions: "परीक्षा के निर्देश", start: "परीक्षा शुरू करें",
@@ -137,7 +176,7 @@ const labels = {
     yourAnswer: "आपका उत्तर", correctAnswer: "सही उत्तर", notAnswered: "उत्तर नहीं दिया",
     explanation: "व्याख्या", noExplanation: "इस प्रश्न की व्याख्या उपलब्ध नहीं है।",
     marksAwarded: "प्राप्त अंक", timeExpired: "समय समाप्त हो गया। सहेजे गए उत्तर स्वतः जमा कर दिए गए।",
-    saveNotice: "आपके उत्तर काम करते समय स्वतः सहेजे जाते हैं।", negative: "नकारात्मक अंक",
+    saveNotice: "आपके उत्तर काम करते समय स्वतः सहेजे जाते हैं।", negative: "नकारात्मक अंकन",
     totalMarks: "कुल अंक", duration: "अवधि", submitSummary: "जमा करने का सारांश",
     savedAnswers: "सहेजे गए उत्तर", unansweredCount: "अनुत्तरित प्रश्न",
     return: "मॉक टेस्ट पर वापस जाएँ", retake: "एक और प्रयास करें", retrySubmit: "दोबारा जमा करें",
@@ -145,6 +184,67 @@ const labels = {
     strongAccuracy: "अच्छी सटीकता। इसी निरंतरता को बनाए रखें।",
     improveAccuracy: "गलत उत्तरों की समीक्षा करें और संबंधित अवधारणाओं को दोहराएँ।",
     unansweredAdvice: "कुछ प्रश्न अनुत्तरित रहे। समय प्रबंधन और प्रश्न चयन का अभ्यास करें।",
+    secureMode: "सुरक्षित परीक्षा मोड", examMode: "एडुअक्स इंडिया · परीक्षा मोड", examReport: "एडुअक्स इंडिया · मॉक टेस्ट रिपोर्ट",
+    resultCalculation: "आपका परिणाम जमा किए गए उत्तरों और परीक्षा के मूल्यांकन नियमों के आधार पर तैयार किया गया है।",
+    resultAnalysisHint: "अपने प्राप्तांक, सटीकता और परीक्षा में किए गए प्रयास का संक्षिप्त विश्लेषण देखें।",
+    timeRemaining: "शेष समय", mcq: "बहुविकल्पीय प्रश्न", questionFormat: "प्रश्न का प्रारूप",
+    minutes: "मिनट", marks: "अंक", perIncorrectAnswer: "प्रत्येक गलत उत्तर पर।",
+    loading: "परीक्षा लोड हो रही है…", submitting: "जमा किया जा रहा है…", questionNavigation: "प्रश्नों पर जाएँ",
+    instructionsList: [
+      "सभी प्रश्न चार विकल्पों वाले बहुविकल्पीय प्रश्न हैं।",
+      "प्रत्येक प्रश्न में एक विकल्प चुनें। आपके उत्तर काम करते समय स्वतः सहेजे जाते हैं।",
+      "प्रश्न सूची का उपयोग करके प्रश्नों के बीच जाएँ।",
+      "किसी प्रश्न को बाद में देखने के लिए उसे समीक्षा हेतु चिह्नित करें।",
+      "समय-सीमा सर्वर पर निर्धारित होती है और पृष्ठ रीफ़्रेश करने पर भी जारी रहती है।",
+      "परीक्षा जमा करने के बाद आपका प्राप्तांक और प्रश्नवार उत्तर विश्लेषण उपलब्ध होगा।"
+    ],
+  },
+  ur: {
+    back: "موک ٹیسٹس پر واپس جائیں", instructions: "امتحان کے لیے ہدایات", start: "امتحان شروع کریں",
+    starting: "امتحان شروع ہو رہا ہے…", question: "سوال", of: "میں سے", answered: "جواب دیے گئے",
+    remaining: "باقی", previous: "پچھلا", next: "اگلا", saveNext: "محفوظ کریں اور آگے بڑھیں",
+    clear: "جواب ہٹائیں", mark: "جائزے کے لیے نشان لگائیں اور آگے بڑھیں", marked: "جائزے کے لیے نشان زد",
+    unmark: "جائزے کا نشان ہٹائیں", navigator: "سوالات کی فہرست", legend: "سوال کی حالت",
+    language: "سوال کی زبان", saved: "تمام جوابات محفوظ ہو گئے", saving: "جواب محفوظ ہو رہا ہے…",
+    saveError: "جواب محفوظ نہیں ہو سکا۔ آگے بڑھنے سے پہلے انٹرنیٹ چیک کریں۔",
+    submit: "امتحان جمع کریں", submitTitle: "کیا آپ اپنا امتحان جمع کرنا چاہتے ہیں؟",
+    submitBody: "حتمی جمع کرانے سے پہلے اپنی کوشش کا خلاصہ دیکھیں۔ جمع کرانے کے بعد جوابات تبدیل نہیں ہو سکیں گے۔",
+    confirmSubmit: "تصدیق کریں اور جمع کریں", reviewUnanswered: "بغیر جواب والے سوالات دیکھیں",
+    cancel: "امتحان جاری رکھیں", correct: "درست", incorrect: "غلط", unanswered: "بغیر جواب",
+    visited: "دیکھا گیا", notVisited: "نہیں دیکھا", result: "آپ کی کارکردگی کی رپورٹ",
+    resultSubtitle: "آپ کے امتحان کی جانچ ہو چکی ہے۔ اپنی کارکردگی اور ہر جواب کا جائزہ لیں۔",
+    passed: "آپ یہ موک ٹیسٹ پاس کر گئے", notPassed: "آپ مطلوبہ کامیابی کے نمبر حاصل نہیں کر سکے",
+    score: "حاصل کردہ نمبر", percentage: "نمبر کا فیصد", attempted: "حل کیے گئے", accuracy: "درستگی",
+    attemptRate: "کوشش کی شرح", timeTaken: "صرف کیا گیا وقت", positiveMarks: "حاصل کردہ نمبر",
+    negativeMarks: "منفی نمبر", passMark: "کامیابی کے نمبر", performanceBreakdown: "کارکردگی کا تجزیہ",
+    answerAnalysis: "جواب کا تجزیہ", answerReview: "ہر سوال کا جائزہ",
+    reviewHint: "منتخب جواب، درست جواب اور وضاحت دیکھنے کے لیے سوال کھولیں۔",
+    all: "تمام", showCorrect: "درست", showIncorrect: "غلط", showUnanswered: "بغیر جواب",
+    yourAnswer: "آپ کا جواب", correctAnswer: "درست جواب", notAnswered: "جواب نہیں دیا",
+    explanation: "وضاحت", noExplanation: "اس سوال کی وضاحت دستیاب نہیں ہے۔",
+    marksAwarded: "حاصل کردہ نمبر", timeExpired: "وقت ختم ہوگیا۔ آپ کے محفوظ جوابات خودکار طور پر جمع کر دیے گئے۔",
+    saveNotice: "آپ کے جوابات کام کے دوران خودکار طور پر محفوظ ہوتے ہیں۔", negative: "منفی نمبرنگ",
+    totalMarks: "کل نمبر", duration: "دورانیہ", submitSummary: "جمع کرانے کا خلاصہ",
+    savedAnswers: "محفوظ جوابات", unansweredCount: "بغیر جواب سوالات",
+    return: "موک ٹیسٹس پر واپس جائیں", retake: "دوبارہ کوشش کریں", retrySubmit: "دوبارہ جمع کریں",
+    noQuestions: "اس فلٹر کے مطابق کوئی سوال نہیں ملا۔", performanceTip: "کارکردگی کی رہنمائی",
+    strongAccuracy: "اچھی درستگی۔ اپنی مستقل مزاجی برقرار رکھیں۔",
+    improveAccuracy: "غلط جوابات کا جائزہ لیں اور متعلقہ تصورات دوبارہ پڑھیں۔",
+    unansweredAdvice: "کچھ سوالات کے جوابات نہیں دیے گئے۔ وقت کی تقسیم کی مشق کریں۔",
+    secureMode: "محفوظ امتحانی موڈ", examMode: "ایڈوایکس انڈیا · امتحانی موڈ", examReport: "ایڈوایکس انڈیا · موک ٹیسٹ رپورٹ",
+    resultCalculation: "آپ کا نتیجہ جمع کرائے گئے جوابات اور امتحان کے جانچ کے اصولوں کی بنیاد پر تیار کیا گیا ہے۔",
+    resultAnalysisHint: "اپنے حاصل کردہ نمبروں، درستگی اور امتحانی کارکردگی کا خلاصہ دیکھیں۔",
+    timeRemaining: "باقی وقت", mcq: "کثیر الانتخابی سوالات", questionFormat: "سوال کی قسم",
+    minutes: "منٹ", marks: "نمبر", perIncorrectAnswer: "ہر غلط جواب پر۔",
+    loading: "امتحان لوڈ ہو رہا ہے…", submitting: "جمع کیا جا رہا ہے…", questionNavigation: "سوالات کی رہنمائی",
+    instructionsList: [
+      "تمام سوالات چار اختیارات پر مشتمل کثیر الانتخابی سوالات ہیں۔",
+      "ہر سوال کے لیے ایک اختیار منتخب کریں۔ آپ کے جوابات خودکار طور پر محفوظ ہوتے ہیں۔",
+      "سوالات کی فہرست کے ذریعے ایک سوال سے دوسرے سوال پر جائیں۔",
+      "کسی سوال پر بعد میں واپس آنے کے لیے اسے جائزے کے لیے نشان زد کریں۔",
+      "وقت کی گنتی سرور کی مقرر کردہ آخری مدت کے مطابق جاری رہتی ہے، چاہے صفحہ دوبارہ کھولا جائے۔",
+      "امتحان جمع کرنے کے بعد آپ کے نمبر اور ہر سوال کا تجزیہ دستیاب ہوگا۔"
+    ],
   },
 };
 
@@ -206,7 +306,19 @@ export default function MockTestExamPage() {
   const saveRequestsRef = useRef<Map<string, Promise<void>>>(new Map());
   const autoSubmitStartedRef = useRef(false);
 
+  const activeExamCategory = exam?.exam_category || preview?.exam_category;
+  const languageMode = getLanguageMode(activeExamCategory);
   const t = labels[language];
+  const localizedTestTitle = exam
+    ? language === "hi" ? exam.test_title_hi || "" : language === "ur" ? exam.test_title_ur || "" : exam.test_title
+    : preview
+      ? language === "hi" ? preview.title_hi || "" : language === "ur" ? preview.title_ur || "" : preview.title
+      : "";
+  const localizedInstructions = exam
+    ? language === "hi" ? exam.instructions_hi || "" : language === "ur" ? exam.instructions_ur || "" : exam.instructions || ""
+    : preview
+      ? language === "hi" ? preview.instructions_hi || "" : language === "ur" ? preview.instructions_ur || "" : preview.instructions || ""
+      : "";
 
   useEffect(() => {
     let active = true;
@@ -228,7 +340,7 @@ export default function MockTestExamPage() {
       }
       const { data: testPreview, error: previewError } = await supabase
         .from("mock_tests")
-        .select("title,title_hi,instructions,instructions_hi,duration_minutes,total_marks,negative_marking")
+        .select("title,title_hi,title_ur,instructions,instructions_hi,instructions_ur,exam_category,duration_minutes,total_marks,negative_marking")
         .eq("id", testId)
         .eq("status", "published")
         .maybeSingle();
@@ -240,7 +352,9 @@ export default function MockTestExamPage() {
       } else if (!testPreview) {
         setError("This mock test is unavailable.");
       } else {
-        setPreview(testPreview as MockTestPreview);
+        const typedPreview = testPreview as MockTestPreview;
+        setPreview(typedPreview);
+        setLanguage(getDefaultLanguage(typedPreview.exam_category));
       }
 
       setPreviewLoading(false);
@@ -271,6 +385,7 @@ export default function MockTestExamPage() {
         throw new Error("The examination could not be loaded. Please contact support.");
       }
       setExam(examData);
+      setLanguage(getDefaultLanguage(examData.exam_category));
 
       const restoredAnswers: Record<string, OptionKey> = {};
       for (const saved of examData.saved_answers || []) {
@@ -443,10 +558,18 @@ export default function MockTestExamPage() {
   }, [started, exam, current, marked, visited]);
 
   const switchLanguage = () => (
-    <div className="ea-language-control" aria-label={t.language}>
+    <div className={"ea-language-control" + (languageMode !== "bilingual" ? " is-fixed" : "")} aria-label={t.language}>
       <span>{t.language}</span>
-      <button type="button" className={language === "en" ? "is-active" : ""} onClick={() => setLanguage("en")}>English</button>
-      <button type="button" className={language === "hi" ? "is-active" : ""} onClick={() => setLanguage("hi")}>हिन्दी</button>
+      {languageMode === "bilingual" ? (
+        <>
+          <button type="button" className={language === "en" ? "is-active" : ""} onClick={() => setLanguage("en")}>English</button>
+          <button type="button" className={language === "hi" ? "is-active" : ""} onClick={() => setLanguage("hi")}>हिन्दी</button>
+        </>
+      ) : languageMode === "hi" ? (
+        <span className="ea-language-fixed">हिन्दी</span>
+      ) : (
+        <span className="ea-language-fixed" lang="ur" dir="rtl">اردو</span>
+      )}
     </div>
   );
 
@@ -457,6 +580,13 @@ export default function MockTestExamPage() {
 
   const style = [
     ".ea-exam-page{min-height:100vh;background:#f2f6fa;color:#142b43;padding:0 0 36px;font-family:inherit}",
+    ".ea-exam-page.ea-lang-en .ea-exam-question-text,.ea-exam-page.ea-lang-en .ea-exam-option-text{font-family:'DM Sans',Arial,sans-serif;letter-spacing:0;word-spacing:.16em;line-height:1.65}",
+    ".ea-exam-page.ea-lang-hi{font-family:'Noto Sans Devanagari',sans-serif}.ea-exam-page.ea-lang-hi .ea-exam-question-text,.ea-exam-page.ea-lang-hi .ea-exam-option-text,.ea-exam-page.ea-lang-hi .ea-exam-instruction-list,.ea-exam-page.ea-lang-hi .ea-exam-muted{font-family:'Noto Sans Devanagari',sans-serif;letter-spacing:normal;word-spacing:.24em;line-height:1.95}",
+    ".ea-exam-page.ea-lang-hi .ea-exam-question-text{font-weight:700;line-height:1.95}",
+    ".ea-exam-page.ea-lang-ur{font-family:'Noto Nastaliq Urdu',serif;direction:rtl}.ea-exam-page.ea-lang-ur .ea-exam-question-text,.ea-exam-page.ea-lang-ur .ea-exam-option-text,.ea-exam-page.ea-lang-ur .ea-exam-instruction-list,.ea-exam-page.ea-lang-ur .ea-exam-muted{font-family:'Noto Nastaliq Urdu',serif;letter-spacing:normal;word-spacing:.16em;line-height:2.35;text-align:right}",
+    ".ea-exam-page.ea-lang-ur .ea-exam-question-text{font-size:clamp(22px,2vw,28px);font-weight:600}.ea-exam-page.ea-lang-ur .ea-exam-instruction-list{padding:0 22px 0 0}",
+    ".ea-exam-page.ea-lang-ur .ea-exam-option{flex-direction:row-reverse}.ea-exam-page.ea-lang-ur .ea-exam-option-text{text-align:right}",
+    ".ea-language-fixed{display:inline-flex;align-items:center;min-height:36px;padding:7px 13px;border-radius:8px;background:#1557a6;color:#fff;font-weight:800}.ea-language-control.is-fixed{gap:10px}",
     ".ea-exam-brandbar{background:#102b46;color:#fff;padding:13px 24px;display:flex;justify-content:space-between;align-items:center;gap:14px}",
     ".ea-exam-brand{font-size:17px;font-weight:850;letter-spacing:.1px}.ea-exam-brand span{color:#62d4c8}.ea-exam-mode{font-size:11px;letter-spacing:1.1px;color:#c9e3e5;font-weight:800}",
     ".ea-exam-container{max-width:1440px;margin:0 auto;padding:20px 24px}.ea-exam-back{display:inline-flex;color:#1760a6;text-decoration:none;font-weight:700;margin:0 0 16px}",
@@ -496,7 +626,7 @@ export default function MockTestExamPage() {
   ].join("\n");
 
   if (authChecking) {
-    return <main className="ea-exam-page"><style>{style}</style><StudentNavigation /><div className="ea-exam-container"><div className="ea-exam-card">Checking your student account…</div></div></main>;
+    return <main className={"ea-exam-page ea-lang-" + language} lang={language} dir={language === "ur" ? "rtl" : "ltr"}><style>{style}</style><StudentNavigation /><div className="ea-exam-container"><div className="ea-exam-card">Checking your student account…</div></div></main>;
   }
 
   if (result && exam) {
@@ -525,9 +655,9 @@ export default function MockTestExamPage() {
         <div className="ea-report-wrap">
           <div className="ea-report-hero">
             <div>
-              <div className="ea-exam-kicker" style={{ color: "#72ded4" }}>EDUAXIS INDIA · MOCK TEST REPORT</div>
+              <div className="ea-exam-kicker" style={{ color: "#72ded4" }}>{t.examReport}</div>
               <h1>{t.result}</h1>
-              <p>{language === "hi" ? exam.test_title_hi || exam.test_title : exam.test_title}</p>
+              <p>{localizedTestTitle}</p>
               <p style={{ marginTop: 8, fontSize: 12 }}>{t.resultSubtitle}</p>
               <span className={"ea-report-status " + (result.passed === null ? "" : result.passed ? "is-pass" : "is-fail")}>
                 {result.passed === null ? result.status === "time_expired" ? t.timeExpired : t.result : result.passed ? t.passed : t.notPassed}
@@ -552,7 +682,7 @@ export default function MockTestExamPage() {
           <div className="ea-report-grid">
             <section className="ea-report-panel">
               <h2>{t.performanceBreakdown}</h2>
-              <p>Your results are calculated from the submitted answers and the test marking rules.</p>
+              <p>{t.resultCalculation}</p>
               <div className="ea-report-bar" aria-label="Answer distribution">
                 <span className="correct" style={{ width: (review.length ? correct / review.length * 100 : 0) + "%" }} />
                 <span className="incorrect" style={{ width: (review.length ? incorrect / review.length * 100 : 0) + "%" }} />
@@ -568,7 +698,7 @@ export default function MockTestExamPage() {
 
             <section className="ea-report-panel">
               <h2>{t.answerAnalysis}</h2>
-              <p>Understand your marks, accuracy and test coverage at a glance.</p>
+              <p>{t.resultAnalysisHint}</p>
               <div className="ea-report-line">
                 <span className="ea-report-line-label">{t.percentage}</span>
                 <div className="ea-report-line-track"><div className="ea-report-line-fill" style={{ width: Math.max(0, Math.min(100, scorePercent)) + "%" }} /></div>
@@ -618,8 +748,16 @@ export default function MockTestExamPage() {
                   const isAnswered = item.selected_option !== null;
                   const statusClass = isCorrect ? "is-correct" : isAnswered ? "is-incorrect" : "is-unanswered";
                   const statusLabel = isCorrect ? t.correct : isAnswered ? t.incorrect : t.unanswered;
-                  const questionText = language === "hi" ? item.question_text_hi || item.question_text : item.question_text;
-                  const optionText = language === "hi" ? item.options_hi || item.options : item.options;
+                  const questionText = language === "hi"
+                    ? item.question_text_hi || ""
+                    : language === "ur"
+                      ? item.question_text_ur || ""
+                      : item.question_text;
+                  const optionText: ExamOptions = language === "hi"
+                    ? item.options_hi || emptyOptions
+                    : language === "ur"
+                      ? item.options_ur || emptyOptions
+                      : item.options;
                   return (
                     <details key={item.question_id} className="ea-review-item" open={review.length <= 8}>
                       <summary>
@@ -640,7 +778,7 @@ export default function MockTestExamPage() {
                           <div className="ea-report-breakdown-item">{t.correctAnswer}<strong>{item.correct_option}</strong></div>
                           <div className="ea-report-breakdown-item">{t.marksAwarded}<strong>{Number(item.awarded_marks).toFixed(2)}</strong></div>
                         </div>
-                        <div className="ea-review-explanation"><strong>{t.explanation}: </strong>{language === "hi" ? item.explanation_hi || item.explanation || t.noExplanation : item.explanation || t.noExplanation}</div>
+                        <div className="ea-review-explanation"><strong>{t.explanation}: </strong>{language === "hi" ? item.explanation_hi || t.noExplanation : language === "ur" ? item.explanation_ur || t.noExplanation : item.explanation || t.noExplanation}</div>
                       </div>
                     </details>
                   );
@@ -660,46 +798,33 @@ export default function MockTestExamPage() {
 
   if (!started) {
     return (
-      <main className="ea-exam-page">
+      <main className={"ea-exam-page ea-lang-" + language} lang={language} dir={language === "ur" ? "rtl" : "ltr"}>
         <style>{style}</style>
         <StudentNavigation />
         <div className="ea-exam-container">
           <a className="ea-exam-back" href="/mock-tests">← {t.back}</a>
           <section className="ea-exam-card ea-exam-instructions">
             {switchLanguage()}
-            <div className="ea-exam-kicker" style={{ marginTop: 24 }}>EDUAXIS INDIA · EXAMINATION MODE</div>
+            <div className="ea-exam-kicker" style={{ marginTop: 24 }}>{t.examMode}</div>
             <h1 className="ea-exam-h1">{t.instructions}</h1>
             <h2 style={{ fontSize: 23, color: "#28445d", marginTop: 15 }}>
-              {exam
-                ? (language === "hi" ? exam.test_title_hi || exam.test_title : exam.test_title)
-                : preview
-                  ? (language === "hi" ? preview.title_hi || preview.title : preview.title)
-                  : previewLoading ? "Loading test details…" : t.start}
+              {localizedTestTitle || (previewLoading ? t.loading : t.start)}
             </h2>
-            {(exam?.instructions || preview?.instructions) && (
-              <p className="ea-exam-muted">
-                {language === "hi"
-                  ? exam?.instructions_hi || preview?.instructions_hi || exam?.instructions || preview?.instructions
-                  : exam?.instructions || preview?.instructions}
-              </p>
+            {localizedInstructions.trim() && (
+              <p className="ea-exam-muted">{localizedInstructions}</p>
             )}
             <div className="ea-exam-summary-grid">
-              <div className="ea-exam-summary-cell"><strong>MCQ</strong><span>Question format</span></div>
-              <div className="ea-exam-summary-cell"><strong>{exam?.duration_minutes ?? preview?.duration_minutes ?? "—"}</strong><span>{t.duration} (min)</span></div>
+              <div className="ea-exam-summary-cell"><strong>{t.mcq}</strong><span>{t.questionFormat}</span></div>
+              <div className="ea-exam-summary-cell"><strong>{exam?.duration_minutes ?? preview?.duration_minutes ?? "—"}</strong><span>{t.duration} ({t.minutes})</span></div>
               <div className="ea-exam-summary-cell"><strong>{exam ? Number(exam.total_marks).toFixed(0) : preview?.total_marks != null ? Number(preview.total_marks).toFixed(0) : "—"}</strong><span>{t.totalMarks}</span></div>
             </div>
             {preview && (
               <p className="ea-exam-muted" style={{ fontSize: 12, marginTop: 8 }}>
-                {t.negative}: {Number(preview.negative_marking).toFixed(2)} marks per incorrect answer.
+                {t.negative}: {Number(preview.negative_marking).toFixed(2)} {t.perIncorrectAnswer}
               </p>
             )}
             <ul className="ea-exam-instruction-list">
-              <li>All questions are multiple-choice questions with four options.</li>
-              <li>Select one option. Your answers are saved automatically as you work.</li>
-              <li>Move between questions using the question palette.</li>
-              <li>Use Mark for Review to flag a question and return to it later.</li>
-              <li>The countdown follows the server-side deadline and continues if you refresh.</li>
-              <li>After submission, your score and question-wise answer analysis will be available.</li>
+              {t.instructionsList.map((instruction, index) => <li key={index}>{instruction}</li>)}
             </ul>
             {error && <div className="ea-exam-error" role="alert">{error}</div>}
             <button type="button" className="ea-exam-primary" onClick={startExam} disabled={loading}>{loading ? t.starting : t.start}</button>
@@ -710,30 +835,38 @@ export default function MockTestExamPage() {
   }
 
   if (!exam || !currentQuestion) {
-    return <main className="ea-exam-page"><style>{style}</style><div className="ea-exam-container">Loading examination…</div></main>;
+    return <main className={"ea-exam-page ea-lang-" + language} lang={language} dir={language === "ur" ? "rtl" : "ltr"}><style>{style}</style><div className="ea-exam-container">{t.loading}</div></main>;
   }
 
   const progressPercent = exam.questions.length > 0 ? answeredCount / exam.questions.length * 100 : 0;
-  const questionText = language === "hi" ? currentQuestion.question_text_hi || currentQuestion.question_text : currentQuestion.question_text;
-  const questionOptions = language === "hi" ? currentQuestion.options_hi || currentQuestion.options : currentQuestion.options;
+  const questionText = language === "hi"
+    ? currentQuestion.question_text_hi || ""
+    : language === "ur"
+      ? currentQuestion.question_text_ur || ""
+      : currentQuestion.question_text;
+  const questionOptions: ExamOptions = language === "hi"
+    ? currentQuestion.options_hi || emptyOptions
+    : language === "ur"
+      ? currentQuestion.options_ur || emptyOptions
+      : currentQuestion.options;
   const currentIsMarked = marked.includes(currentQuestion.id);
 
   return (
-    <main className="ea-exam-page">
+    <main className={"ea-exam-page ea-lang-" + language} lang={language} dir={language === "ur" ? "rtl" : "ltr"}>
       <style>{style}</style>
       <header className="ea-exam-brandbar">
         <div className="ea-exam-brand">EduAxis <span>India</span></div>
-        <div className="ea-exam-mode">SECURE EXAMINATION MODE</div>
+        <div className="ea-exam-mode">{t.secureMode}</div>
       </header>
 
       <div className="ea-exam-sticky">
         <div className="ea-exam-sticky-inner">
           <div>
-            <div className="ea-exam-title">{language === "hi" ? exam.test_title_hi || exam.test_title : exam.test_title}</div>
+            <div className="ea-exam-title">{language === "hi" ? exam.test_title_hi || "" : language === "ur" ? exam.test_title_ur || "" : exam.test_title}</div>
             <div className="ea-exam-subtitle">{t.answered}: {answeredCount} / {exam.questions.length} · {t.remaining}: {unansweredCount}</div>
           </div>
           <div className={"ea-exam-timer " + (secondsLeft <= 300 ? "is-low" : "")}>
-            <span className="ea-exam-timer-label">Time remaining</span>
+            <span className="ea-exam-timer-label">{t.timeRemaining}</span>
             <span className="ea-exam-timer-value">{formatTime(secondsLeft)}</span>
           </div>
           <div className={"ea-exam-save-state " + (saveError ? "is-error" : "")} role="status">{savingQuestionIds.length > 0 && "● "}{saveStatus}</div>
@@ -750,10 +883,10 @@ export default function MockTestExamPage() {
         <section className="ea-exam-card ea-exam-question-panel">
           <div className="ea-exam-question-meta">
             <span className="ea-exam-question-number">{t.question} {current + 1} {t.of} {exam.questions.length}</span>
-            <span className="ea-exam-mark-value">{Number(currentQuestion.marks).toFixed(2)} marks</span>
+            <span className="ea-exam-mark-value">{Number(currentQuestion.marks).toFixed(2)} {t.marks}</span>
           </div>
           <h1 className="ea-exam-question-text">{questionText}</h1>
-          <div role="radiogroup" aria-label={"Question " + (current + 1) + " answers"}>
+          <div role="radiogroup" aria-label={t.question + " " + (current + 1)}>
             {optionKeys.map((option) => (
               <label key={option} className={"ea-exam-option " + (answers[currentQuestion.id] === option ? "is-selected" : "")}>
                 <input className="ea-exam-radio" type="radio" name={currentQuestion.id} value={option}
@@ -789,7 +922,7 @@ export default function MockTestExamPage() {
             <div className="ea-exam-legend-item"><i className="ea-exam-dot unanswered" />{t.unanswered}</div>
             <div className="ea-exam-legend-item"><i className="ea-exam-dot notvisited" />{t.notVisited}</div>
           </div>
-          <div className="ea-exam-palette" aria-label="Question navigation">
+          <div className="ea-exam-palette" aria-label={t.questionNavigation}>
             {exam.questions.map((question, index) => {
               const isAnswered = Boolean(answers[question.id]);
               const isMarked = marked.includes(question.id);
@@ -811,7 +944,7 @@ export default function MockTestExamPage() {
             <div className="ea-exam-mini-stat"><strong>{marked.length}</strong><span>{t.marked}</span></div>
             <div className="ea-exam-mini-stat"><strong>{visited.length}</strong><span>{t.visited}</span></div>
           </div>
-          <button type="button" className="ea-exam-danger ea-exam-submit-button" onClick={() => submitExam(false)} disabled={submitting}>{submitting ? "Submitting…" : t.submit}</button>
+          <button type="button" className="ea-exam-danger ea-exam-submit-button" onClick={() => submitExam(false)} disabled={submitting}>{submitting ? t.submitting : t.submit}</button>
           <div className="ea-exam-save-note">{t.saveNotice}</div>
           {saveError && <div className="ea-exam-error" role="alert">{t.saveError}</div>}
         </aside>
@@ -835,7 +968,7 @@ export default function MockTestExamPage() {
                 if (firstUnanswered >= 0) goToQuestion(firstUnanswered);
               }}>{t.reviewUnanswered}</button>}
               <button type="button" className="ea-exam-secondary" onClick={() => setShowSubmitDialog(false)}>{t.cancel}</button>
-              <button type="button" className="ea-exam-danger" onClick={() => void submitExam(true)} disabled={submitting}>{submitting ? "Submitting…" : t.confirmSubmit}</button>
+              <button type="button" className="ea-exam-danger" onClick={() => void submitExam(true)} disabled={submitting}>{submitting ? t.submitting : t.confirmSubmit}</button>
             </div>
           </section>
         </div>
