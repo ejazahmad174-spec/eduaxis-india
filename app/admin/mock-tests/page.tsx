@@ -924,7 +924,7 @@ This permanently deletes the test and its attached questions. Tests with student
       `}</style>
 
       <h1>Mock Test Management</h1>
-      <p>Create bilingual tests and upload English-Hindi questions using Excel.</p>
+      <p>Create English-Hindi bilingual tests, Hindi-only tests, or Urdu-only tests. Question upload templates adapt to the selected subject.</p>
       <p><a href="/admin/dashboard">← Back to Admin Dashboard</a></p>
 
       {message && <div className="notice">{message}</div>}
@@ -944,11 +944,24 @@ This permanently deletes the test and its attached questions. Tests with student
           <h2>Edit Existing Mock Test</h2>
 
           <form onSubmit={saveEditedTest}>
-            <label>Test title (English)</label>
-            <input value={editTitle} onChange={(e) => setEditTitle(e.target.value)} required />
-
-            <label>Test title (Hindi)</label>
-            <input value={editTitleHi} onChange={(e) => setEditTitleHi(e.target.value)} required />
+            {getQuestionLanguageMode(editExamCategory) === "bilingual" ? (
+              <>
+                <label>Test title (English)</label>
+                <input value={editTitle} onChange={(e) => setEditTitle(e.target.value)} required />
+                <label>Test title (Hindi)</label>
+                <input value={editTitleHi} onChange={(e) => setEditTitleHi(e.target.value)} required />
+              </>
+            ) : getQuestionLanguageMode(editExamCategory) === "hindi" ? (
+              <>
+                <label>Test title (Hindi only)</label>
+                <input value={editTitleHi} onChange={(e) => setEditTitleHi(e.target.value)} required />
+              </>
+            ) : (
+              <>
+                <label>Test title (Urdu only)</label>
+                <input dir="rtl" lang="ur" value={editTitleUr} onChange={(e) => setEditTitleUr(e.target.value)} required />
+              </>
+            )}
 
             <label>Test series / Examination</label>
             <select value={editExamCategory} onChange={(e) => setEditExamCategory(e.target.value)} required>
@@ -1001,11 +1014,24 @@ This permanently deletes the test and its attached questions. Tests with student
               </>
             )}
 
-            <label>Student instructions (English)</label>
-            <textarea rows={3} value={editInstructions} onChange={(e) => setEditInstructions(e.target.value)} />
-
-            <label>Student instructions (Hindi)</label>
-            <textarea rows={3} value={editInstructionsHi} onChange={(e) => setEditInstructionsHi(e.target.value)} />
+            {getQuestionLanguageMode(editExamCategory) === "bilingual" ? (
+              <>
+                <label>Student instructions (English)</label>
+                <textarea rows={3} value={editInstructions} onChange={(e) => setEditInstructions(e.target.value)} />
+                <label>Student instructions (Hindi)</label>
+                <textarea rows={3} value={editInstructionsHi} onChange={(e) => setEditInstructionsHi(e.target.value)} />
+              </>
+            ) : getQuestionLanguageMode(editExamCategory) === "hindi" ? (
+              <>
+                <label>Student instructions (Hindi only)</label>
+                <textarea rows={3} value={editInstructionsHi} onChange={(e) => setEditInstructionsHi(e.target.value)} />
+              </>
+            ) : (
+              <>
+                <label>Student instructions (Urdu only)</label>
+                <textarea rows={3} dir="rtl" lang="ur" value={editInstructionsUr} onChange={(e) => setEditInstructionsUr(e.target.value)} />
+              </>
+            )}
 
             <button type="submit" disabled={busy}>
               {busy ? "Saving..." : "Save Test Changes"}
@@ -1021,11 +1047,24 @@ This permanently deletes the test and its attached questions. Tests with student
         <h2>Create a New Mock Test</h2>
 
         <form onSubmit={createTest}>
-          <label>Test title (English)</label>
-          <input value={title} onChange={(e) => setTitle(e.target.value)} required />
-
-          <label>Test title (Hindi)</label>
-          <input value={titleHi} onChange={(e) => setTitleHi(e.target.value)} required />
+          {getQuestionLanguageMode(examCategory) === "bilingual" ? (
+            <>
+              <label>Test title (English)</label>
+              <input value={title} onChange={(e) => setTitle(e.target.value)} required />
+              <label>Test title (Hindi)</label>
+              <input value={titleHi} onChange={(e) => setTitleHi(e.target.value)} required />
+            </>
+          ) : getQuestionLanguageMode(examCategory) === "hindi" ? (
+            <>
+              <label>Test title (Hindi only)</label>
+              <input value={titleHi} onChange={(e) => setTitleHi(e.target.value)} required />
+            </>
+          ) : (
+            <>
+              <label>Test title (Urdu only)</label>
+              <input dir="rtl" lang="ur" value={titleUr} onChange={(e) => setTitleUr(e.target.value)} required />
+            </>
+          )}
 
           <label>Test series / Examination</label>
           <select value={examCategory} onChange={(e) => setExamCategory(e.target.value)} required>
@@ -1074,11 +1113,24 @@ This permanently deletes the test and its attached questions. Tests with student
             </>
           )}
 
-          <label>Student instructions (English)</label>
-          <textarea value={instructions} onChange={(e) => setInstructions(e.target.value)} rows={3} />
-
-          <label>Student instructions (Hindi)</label>
-          <textarea value={instructionsHi} onChange={(e) => setInstructionsHi(e.target.value)} rows={3} />
+          {getQuestionLanguageMode(examCategory) === "bilingual" ? (
+            <>
+              <label>Student instructions (English)</label>
+              <textarea value={instructions} onChange={(e) => setInstructions(e.target.value)} rows={3} />
+              <label>Student instructions (Hindi)</label>
+              <textarea value={instructionsHi} onChange={(e) => setInstructionsHi(e.target.value)} rows={3} />
+            </>
+          ) : getQuestionLanguageMode(examCategory) === "hindi" ? (
+            <>
+              <label>Student instructions (Hindi only)</label>
+              <textarea value={instructionsHi} onChange={(e) => setInstructionsHi(e.target.value)} rows={3} />
+            </>
+          ) : (
+            <>
+              <label>Student instructions (Urdu only)</label>
+              <textarea dir="rtl" lang="ur" value={instructionsUr} onChange={(e) => setInstructionsUr(e.target.value)} rows={3} />
+            </>
+          )}
 
           <p>
             <strong>Examination:</strong> {examCategory} |
@@ -1098,8 +1150,14 @@ This permanently deletes the test and its attached questions. Tests with student
 
         {tests.map((test) => (
           <div key={test.id} style={{ borderBottom: "1px solid #ddd", padding: "12px 0" }}>
-            <strong>{test.title}</strong>
-            {test.title_hi && <p>{test.title_hi}</p>}
+            <strong>{
+              getQuestionLanguageMode(test.exam_category) === "urdu"
+                ? test.title_ur || "Urdu title not set"
+                : getQuestionLanguageMode(test.exam_category) === "hindi"
+                  ? test.title_hi || "Hindi title not set"
+                  : test.title
+            }</strong>
+            {getQuestionLanguageMode(test.exam_category) === "bilingual" && test.title_hi && <p>{test.title_hi}</p>}
             <p>
               {test.exam_category} · {test.duration_minutes} minutes ·
               {" "}{test.total_marks} marks · {test.access_type === "paid" ? `Paid · ₹${test.price ?? 0}` : "Free"} · {test.status}
