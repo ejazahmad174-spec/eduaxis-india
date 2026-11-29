@@ -301,6 +301,16 @@ export default function MockTestExamPage() {
   const activeExamCategory = exam?.exam_category || preview?.exam_category;
   const languageMode = getLanguageMode(activeExamCategory);
   const t = labels[language];
+  const localizedTestTitle = exam
+    ? language === "hi" ? exam.test_title_hi || "" : language === "ur" ? exam.test_title_ur || "" : exam.test_title
+    : preview
+      ? language === "hi" ? preview.title_hi || "" : language === "ur" ? preview.title_ur || "" : preview.title
+      : "";
+  const localizedInstructions = exam
+    ? language === "hi" ? exam.instructions_hi || "" : language === "ur" ? exam.instructions_ur || "" : exam.instructions || ""
+    : preview
+      ? language === "hi" ? preview.instructions_hi || "" : language === "ur" ? preview.instructions_ur || "" : preview.instructions || ""
+      : "";
 
   useEffect(() => {
     let active = true;
@@ -608,7 +618,7 @@ export default function MockTestExamPage() {
   ].join("\n");
 
   if (authChecking) {
-    return <main className="ea-exam-page"><style>{style}</style><StudentNavigation /><div className="ea-exam-container"><div className="ea-exam-card">Checking your student account…</div></div></main>;
+    return <main className={"ea-exam-page ea-lang-" + language} lang={language} dir={language === "ur" ? "rtl" : "ltr"}><style>{style}</style><StudentNavigation /><div className="ea-exam-container"><div className="ea-exam-card">Checking your student account…</div></div></main>;
   }
 
   if (result && exam) {
@@ -780,46 +790,33 @@ export default function MockTestExamPage() {
 
   if (!started) {
     return (
-      <main className="ea-exam-page">
+      <main className={"ea-exam-page ea-lang-" + language} lang={language} dir={language === "ur" ? "rtl" : "ltr"}>
         <style>{style}</style>
         <StudentNavigation />
         <div className="ea-exam-container">
           <a className="ea-exam-back" href="/mock-tests">← {t.back}</a>
           <section className="ea-exam-card ea-exam-instructions">
             {switchLanguage()}
-            <div className="ea-exam-kicker" style={{ marginTop: 24 }}>EDUAXIS INDIA · EXAMINATION MODE</div>
+            <div className="ea-exam-kicker" style={{ marginTop: 24 }}>{t.examMode}</div>
             <h1 className="ea-exam-h1">{t.instructions}</h1>
             <h2 style={{ fontSize: 23, color: "#28445d", marginTop: 15 }}>
-              {exam
-                ? (language === "hi" ? exam.test_title_hi || exam.test_title : exam.test_title)
-                : preview
-                  ? (language === "hi" ? preview.title_hi || preview.title : preview.title)
-                  : previewLoading ? "Loading test details…" : t.start}
+              {localizedTestTitle || (previewLoading ? t.loading : t.start)}
             </h2>
-            {(exam?.instructions || preview?.instructions) && (
-              <p className="ea-exam-muted">
-                {language === "hi"
-                  ? exam?.instructions_hi || preview?.instructions_hi || exam?.instructions || preview?.instructions
-                  : exam?.instructions || preview?.instructions}
-              </p>
+            {localizedInstructions.trim() && (
+              <p className="ea-exam-muted">{localizedInstructions}</p>
             )}
             <div className="ea-exam-summary-grid">
-              <div className="ea-exam-summary-cell"><strong>MCQ</strong><span>Question format</span></div>
-              <div className="ea-exam-summary-cell"><strong>{exam?.duration_minutes ?? preview?.duration_minutes ?? "—"}</strong><span>{t.duration} (min)</span></div>
+              <div className="ea-exam-summary-cell"><strong>{t.mcq}</strong><span>{t.questionFormat}</span></div>
+              <div className="ea-exam-summary-cell"><strong>{exam?.duration_minutes ?? preview?.duration_minutes ?? "—"}</strong><span>{t.duration} ({t.minutes})</span></div>
               <div className="ea-exam-summary-cell"><strong>{exam ? Number(exam.total_marks).toFixed(0) : preview?.total_marks != null ? Number(preview.total_marks).toFixed(0) : "—"}</strong><span>{t.totalMarks}</span></div>
             </div>
             {preview && (
               <p className="ea-exam-muted" style={{ fontSize: 12, marginTop: 8 }}>
-                {t.negative}: {Number(preview.negative_marking).toFixed(2)} marks per incorrect answer.
+                {t.negative}: {Number(preview.negative_marking).toFixed(2)} {t.perIncorrectAnswer}
               </p>
             )}
             <ul className="ea-exam-instruction-list">
-              <li>All questions are multiple-choice questions with four options.</li>
-              <li>Select one option. Your answers are saved automatically as you work.</li>
-              <li>Move between questions using the question palette.</li>
-              <li>Use Mark for Review to flag a question and return to it later.</li>
-              <li>The countdown follows the server-side deadline and continues if you refresh.</li>
-              <li>After submission, your score and question-wise answer analysis will be available.</li>
+              {t.instructionsList.map((instruction, index) => <li key={index}>{instruction}</li>)}
             </ul>
             {error && <div className="ea-exam-error" role="alert">{error}</div>}
             <button type="button" className="ea-exam-primary" onClick={startExam} disabled={loading}>{loading ? t.starting : t.start}</button>
@@ -830,7 +827,7 @@ export default function MockTestExamPage() {
   }
 
   if (!exam || !currentQuestion) {
-    return <main className="ea-exam-page"><style>{style}</style><div className="ea-exam-container">Loading examination…</div></main>;
+    return <main className={"ea-exam-page ea-lang-" + language} lang={language} dir={language === "ur" ? "rtl" : "ltr"}><style>{style}</style><div className="ea-exam-container">{t.loading}</div></main>;
   }
 
   const progressPercent = exam.questions.length > 0 ? answeredCount / exam.questions.length * 100 : 0;
@@ -847,11 +844,11 @@ export default function MockTestExamPage() {
   const currentIsMarked = marked.includes(currentQuestion.id);
 
   return (
-    <main className="ea-exam-page">
+    <main className={"ea-exam-page ea-lang-" + language} lang={language} dir={language === "ur" ? "rtl" : "ltr"}>
       <style>{style}</style>
       <header className="ea-exam-brandbar">
         <div className="ea-exam-brand">EduAxis <span>India</span></div>
-        <div className="ea-exam-mode">SECURE EXAMINATION MODE</div>
+        <div className="ea-exam-mode">{t.secureMode}</div>
       </header>
 
       <div className="ea-exam-sticky">
@@ -861,7 +858,7 @@ export default function MockTestExamPage() {
             <div className="ea-exam-subtitle">{t.answered}: {answeredCount} / {exam.questions.length} · {t.remaining}: {unansweredCount}</div>
           </div>
           <div className={"ea-exam-timer " + (secondsLeft <= 300 ? "is-low" : "")}>
-            <span className="ea-exam-timer-label">Time remaining</span>
+            <span className="ea-exam-timer-label">{t.timeRemaining}</span>
             <span className="ea-exam-timer-value">{formatTime(secondsLeft)}</span>
           </div>
           <div className={"ea-exam-save-state " + (saveError ? "is-error" : "")} role="status">{savingQuestionIds.length > 0 && "● "}{saveStatus}</div>
@@ -878,10 +875,10 @@ export default function MockTestExamPage() {
         <section className="ea-exam-card ea-exam-question-panel">
           <div className="ea-exam-question-meta">
             <span className="ea-exam-question-number">{t.question} {current + 1} {t.of} {exam.questions.length}</span>
-            <span className="ea-exam-mark-value">{Number(currentQuestion.marks).toFixed(2)} marks</span>
+            <span className="ea-exam-mark-value">{Number(currentQuestion.marks).toFixed(2)} {t.marks}</span>
           </div>
           <h1 className="ea-exam-question-text">{questionText}</h1>
-          <div role="radiogroup" aria-label={"Question " + (current + 1) + " answers"}>
+          <div role="radiogroup" aria-label={t.question + " " + (current + 1)}>
             {optionKeys.map((option) => (
               <label key={option} className={"ea-exam-option " + (answers[currentQuestion.id] === option ? "is-selected" : "")}>
                 <input className="ea-exam-radio" type="radio" name={currentQuestion.id} value={option}
@@ -917,7 +914,7 @@ export default function MockTestExamPage() {
             <div className="ea-exam-legend-item"><i className="ea-exam-dot unanswered" />{t.unanswered}</div>
             <div className="ea-exam-legend-item"><i className="ea-exam-dot notvisited" />{t.notVisited}</div>
           </div>
-          <div className="ea-exam-palette" aria-label="Question navigation">
+          <div className="ea-exam-palette" aria-label={t.questionNavigation}>
             {exam.questions.map((question, index) => {
               const isAnswered = Boolean(answers[question.id]);
               const isMarked = marked.includes(question.id);
@@ -939,7 +936,7 @@ export default function MockTestExamPage() {
             <div className="ea-exam-mini-stat"><strong>{marked.length}</strong><span>{t.marked}</span></div>
             <div className="ea-exam-mini-stat"><strong>{visited.length}</strong><span>{t.visited}</span></div>
           </div>
-          <button type="button" className="ea-exam-danger ea-exam-submit-button" onClick={() => submitExam(false)} disabled={submitting}>{submitting ? "Submitting…" : t.submit}</button>
+          <button type="button" className="ea-exam-danger ea-exam-submit-button" onClick={() => submitExam(false)} disabled={submitting}>{submitting ? t.submitting : t.submit}</button>
           <div className="ea-exam-save-note">{t.saveNotice}</div>
           {saveError && <div className="ea-exam-error" role="alert">{t.saveError}</div>}
         </aside>
@@ -963,7 +960,7 @@ export default function MockTestExamPage() {
                 if (firstUnanswered >= 0) goToQuestion(firstUnanswered);
               }}>{t.reviewUnanswered}</button>}
               <button type="button" className="ea-exam-secondary" onClick={() => setShowSubmitDialog(false)}>{t.cancel}</button>
-              <button type="button" className="ea-exam-danger" onClick={() => void submitExam(true)} disabled={submitting}>{submitting ? "Submitting…" : t.confirmSubmit}</button>
+              <button type="button" className="ea-exam-danger" onClick={() => void submitExam(true)} disabled={submitting}>{submitting ? t.submitting : t.confirmSubmit}</button>
             </div>
           </section>
         </div>
