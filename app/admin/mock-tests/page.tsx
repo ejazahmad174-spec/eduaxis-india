@@ -353,14 +353,19 @@ export default function AdminMockTests() {
   }
 
   function downloadTemplate() {
-    const worksheet = XLSX.utils.aoa_to_sheet([HEADERS]);
+    const selectedTest = tests.find((test) => test.id === selected);
+    const mode = getQuestionLanguageMode(selectedTest?.exam_category);
+    const headers = getQuestionHeaders(mode);
+    const worksheet = XLSX.utils.aoa_to_sheet([headers]);
     const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(
-      workbook,
-      worksheet,
-      "Bilingual Questions"
-    );
-    XLSX.writeFile(workbook, "EduAxis_Bilingual_Mock_Test_Template.xlsx");
+    const sheetName = mode === "urdu" ? "Urdu Questions" : mode === "hindi" ? "Hindi Questions" : "English Hindi Questions";
+    XLSX.utils.book_append_sheet(workbook, worksheet, sheetName);
+    const fileName = mode === "urdu"
+      ? "EduAxis_Urdu_Questions_Template.xlsx"
+      : mode === "hindi"
+        ? "EduAxis_Hindi_Questions_Template.xlsx"
+        : "EduAxis_Bilingual_Mock_Test_Template.xlsx";
+    XLSX.writeFile(workbook, fileName);
   }
 
   async function readExcel(file: File) {
@@ -368,24 +373,24 @@ export default function AdminMockTests() {
     setErrors([]);
     setMessage("");
 
+    const selectedTest = tests.find((test) => test.id === selected);
+    const mode = getQuestionLanguageMode(selectedTest?.exam_category);
+    const modeLabel = mode === "urdu" ? "Urdu" : mode === "hindi" ? "Hindi" : "English-Hindi";
+
     try {
       const buffer = await file.arrayBuffer();
       const workbook = XLSX.read(buffer, { type: "array" });
       const sheet = workbook.Sheets[workbook.SheetNames[0]];
-
       if (!sheet) throw new Error("No worksheet found in the Excel file.");
 
       const rows = XLSX.utils.sheet_to_json<any>(sheet, { defval: "" });
-
       if (!rows.length) throw new Error("No questions found in the Excel file.");
 
-      const headers = Object.keys(rows[0]).map((x) => x.trim().toLowerCase());
-      const missing = HEADERS.filter(
-        (x) => !headers.includes(x.toLowerCase())
-      );
-
+      const requiredHeaders = getQuestionHeaders(mode);
+      const headers = Object.keys(rows[0]).map((key) => key.trim().toLowerCase());
+      const missing = requiredHeaders.filter((header) => !headers.includes(header.toLowerCase()));
       if (missing.length) {
-        throw new Error("Missing column headings: " + missing.join(", "));
+        throw new Error("Missing column headings for this subject: " + missing.join(", "));
       }
 
       const parsed: any[] = [];
@@ -393,98 +398,147 @@ export default function AdminMockTests() {
       const seen = new Set<string>();
 
       rows.forEach((row, index) => {
-        const r: any = {};
-
+        const values: Record<string, any> = {};
         Object.entries(row).forEach(([key, value]) => {
-          r[key.trim().toLowerCase()] = value;
+          values[key.trim().toLowerCase()] = value;
         });
 
-        const question = String(r["question (english)"] || "").trim();
-        const questionHi = String(r["question (hindi)"] || "").trim();
-
-        const a = String(r["option a (english)"] || "").trim();
-        const aHi = String(r["option a (hindi)"] || "").trim();
-        const b = String(r["option b (english)"] || "").trim();
-        const bHi = String(r["option b (hindi)"] || "").trim();
-        const c = String(r["option c (english)"] || "").trim();
-        const cHi = String(r["option c (hindi)"] || "").trim();
-        const d = String(r["option d (english)"] || "").trim();
-        const dHi = String(r["option d (hindi)"] || "").trim();
-
-        const correct = String(r["correct option"] || "")
-          .trim()
-          .toUpperCase();
-
-        const explanation = String(
-          r["explanation (english)"] || ""
-        ).trim();
-
-        const explanationHi = String(
-          r["explanation (hindi)"] || ""
-        ).trim();
-
-        const marks =
-          r.marks === "" || r.marks === undefined ? 1 : Number(r.marks);
-
+        const value = (key: string) => String(values[key] ?? "").trim();
+        const correct = value("correct option").toUpperCase();
+        const marks = values.marks === "" || values.marks === undefined ? 1 : Number(values.marks);
         const rowNumber = index + 2;
+        let questionIdentity = "";
+        let questionRecord: any = null;
 
-        if (!question) problems.push(`Row ${rowNumber}: English question is missing.`);
-        if (!questionHi) problems.push(`Row ${rowNumber}: Hindi question is missing.`);
-        if (!a || !b || !c || !d) {
-          problems.push(`Row ${rowNumber}: All English options are required.`);
+        if (mode === "bilingual") {
+          const question = value("question (english)");
+          const questionHi = value("question (hindi)");
+          const options = {
+            A: value("option a (english)"),
+            B: value("option b (english)"),
+            C: value("option c (english)"),
+            D: value("option d (english)")
+          };
+          const optionsHi = {
+            A: value("option a (hindi)"),
+            B: value("option b (hindi)"),
+            C: value("option c (hindi)"),
+            D: value("option d (hindi)")
+          };
+          const explanation = value("explanation (english)");
+          const explanationHi = value("explanation (hindi)");
+
+          if (!question) problems.push(`Row ${rowNumber}: English question is missing.`);
+          if (!questionHi) problems.push(`Row ${rowNumber}: Hindi question is missing.`);
+          if (Object.values(options).some((text) => !text)) problems.push(`Row ${rowNumber}: All English options are required.`);
+          if (Object.values(optionsHi).some((text) => !text)) problems.push(`Row ${rowNumber}: All Hindi options are required.`);
+
+          questionIdentity = question.toLocaleLowerCase();
+          questionRecord = {
+            question_text: question,
+            question_text_hi: questionHi,
+            options,
+            options_hi: optionsHi,
+            correct_option: correct,
+            explanation: explanation || null,
+            explanation_hi: explanationHi || null,
+            marks,
+            sort_order: index + 1
+          };
+          if (questionHi && seen.has(questionHi.toLocaleLowerCase())) {
+            problems.push(`Row ${rowNumber}: Duplicate Hindi question.`);
+          }
+          if (questionIdentity && seen.has(questionIdentity)) {
+            problems.push(`Row ${rowNumber}: Duplicate English question.`);
+          }
+          if (questionHi) seen.add(questionHi.toLocaleLowerCase());
+        } else if (mode === "hindi") {
+          const questionHi = value("question (hindi)");
+          const optionsHi = {
+            A: value("option a (hindi)"),
+            B: value("option b (hindi)"),
+            C: value("option c (hindi)"),
+            D: value("option d (hindi)")
+          };
+          const explanationHi = value("explanation (hindi)");
+
+          if (!questionHi) problems.push(`Row ${rowNumber}: Hindi question is missing.`);
+          if (Object.values(optionsHi).some((text) => !text)) problems.push(`Row ${rowNumber}: All four Hindi options are required.`);
+
+          questionIdentity = questionHi.toLocaleLowerCase();
+          // The legacy non-null English columns retain the same Hindi text for
+          // schema compatibility. The student interface only reads Hindi fields.
+          questionRecord = {
+            question_text: questionHi,
+            question_text_hi: questionHi,
+            options: optionsHi,
+            options_hi: optionsHi,
+            correct_option: correct,
+            explanation: explanationHi || null,
+            explanation_hi: explanationHi || null,
+            marks,
+            sort_order: index + 1
+          };
+        } else {
+          const questionUr = value("question (urdu)");
+          const optionsUr = {
+            A: value("option a (urdu)"),
+            B: value("option b (urdu)"),
+            C: value("option c (urdu)"),
+            D: value("option d (urdu)")
+          };
+          const explanationUr = value("explanation (urdu)");
+
+          if (!questionUr) problems.push(`Row ${rowNumber}: Urdu question is missing.`);
+          if (Object.values(optionsUr).some((text) => !text)) problems.push(`Row ${rowNumber}: All four Urdu options are required.`);
+
+          questionIdentity = questionUr.toLocaleLowerCase();
+          // The legacy required columns mirror the Urdu source; students are
+          // served question_text_ur/options_ur only and never see a translation.
+          questionRecord = {
+            question_text: questionUr,
+            question_text_ur: questionUr,
+            options: optionsUr,
+            options_ur: optionsUr,
+            correct_option: correct,
+            explanation: explanationUr || null,
+            explanation_ur: explanationUr || null,
+            marks,
+            sort_order: index + 1
+          };
         }
-        if (!aHi || !bHi || !cHi || !dHi) {
-          problems.push(`Row ${rowNumber}: All Hindi options are required.`);
-        }
+
         if (!["A", "B", "C", "D"].includes(correct)) {
           problems.push(`Row ${rowNumber}: Correct Option must be A, B, C or D.`);
         }
         if (!Number.isFinite(marks) || marks <= 0) {
           problems.push(`Row ${rowNumber}: Marks must be positive.`);
         }
-
-        const englishKey = question.toLowerCase();
-        const hindiKey = questionHi.toLowerCase();
-
-        if (englishKey && seen.has(englishKey)) {
-          problems.push(`Row ${rowNumber}: Duplicate English question.`);
+        if (questionIdentity && seen.has(questionIdentity)) {
+          problems.push(`Row ${rowNumber}: Duplicate question in the selected language.`);
         }
-        if (hindiKey && seen.has(hindiKey)) {
-          problems.push(`Row ${rowNumber}: Duplicate Hindi question.`);
-        }
-
-        if (englishKey) seen.add(englishKey);
-        if (hindiKey) seen.add(hindiKey);
+        if (questionIdentity) seen.add(questionIdentity);
 
         if (
-          question && questionHi &&
-          a && aHi && b && bHi && c && cHi && d && dHi &&
+          questionIdentity &&
           ["A", "B", "C", "D"].includes(correct) &&
-          Number.isFinite(marks) && marks > 0
+          Number.isFinite(marks) && marks > 0 &&
+          (mode === "bilingual"
+            ? !!questionRecord.question_text_hi && Object.values(questionRecord.options_hi).every(Boolean) && Object.values(questionRecord.options).every(Boolean)
+            : mode === "hindi"
+              ? !!questionRecord.question_text_hi && Object.values(questionRecord.options_hi).every(Boolean)
+              : !!questionRecord.question_text_ur && Object.values(questionRecord.options_ur).every(Boolean))
         ) {
-          parsed.push({
-            question_text: question,
-            question_text_hi: questionHi,
-            options: { A: a, B: b, C: c, D: d },
-            options_hi: { A: aHi, B: bHi, C: cHi, D: dHi },
-            correct_option: correct,
-            explanation: explanation || null,
-            explanation_hi: explanationHi || null,
-            marks,
-            sort_order: index + 1
-          });
+          parsed.push(questionRecord);
         }
       });
 
       setErrors(problems);
       setPreview(parsed);
-
       if (problems.length) {
-        setMessage("Please correct the errors in Excel and select the file again.");
+        setMessage("Please correct the Excel errors and select the file again.");
       } else {
-        setMessage(
-          `${parsed.length} bilingual questions passed validation. Review before uploading.`
-        );
+        setMessage(`${parsed.length} ${modeLabel} questions passed validation. Review them before uploading.`);
       }
     } catch (error: any) {
       setMessage(error.message || "Unable to read this Excel file.");
@@ -494,18 +548,22 @@ export default function AdminMockTests() {
   async function uploadQuestions() {
     if (!supabase || !selected || !preview.length || errors.length) return;
 
+    const mode = getQuestionLanguageMode(tests.find((test) => test.id === selected)?.exam_category);
+    const getIdentity = (question: any) => (
+      mode === "urdu" ? question.question_text_ur :
+      mode === "hindi" ? question.question_text_hi :
+      question.question_text
+    );
     const existing = new Set<string>();
-
-    questions.forEach((q) => {
-      if (q.question_text) existing.add(q.question_text.trim().toLowerCase());
-      if (q.question_text_hi) existing.add(q.question_text_hi.trim().toLowerCase());
+    questions.forEach((question) => {
+      const identity = getIdentity(question);
+      if (identity) existing.add(String(identity).trim().toLocaleLowerCase());
     });
 
-    const fresh = preview.filter(
-      (q) =>
-        !existing.has(q.question_text.trim().toLowerCase()) &&
-        !existing.has(q.question_text_hi.trim().toLowerCase())
-    );
+    const fresh = preview.filter((question) => {
+      const identity = getIdentity(question);
+      return identity && !existing.has(String(identity).trim().toLocaleLowerCase());
+    });
 
     if (!fresh.length) {
       setMessage("All these questions already exist in this test.");
@@ -513,43 +571,31 @@ export default function AdminMockTests() {
     }
 
     const start =
-      questions.reduce(
-        (max, q) => Math.max(max, q.sort_order || 0),
-        0
-      ) + 1;
+      questions.reduce((max, question) => Math.max(max, question.sort_order || 0), 0) + 1;
 
     setBusy(true);
-
     const { error } = await supabase
       .from("mock_test_questions")
-      .insert(
-        fresh.map((q, i) => ({
-          ...q,
-          mock_test_id: selected,
-          sort_order: start + i
-        }))
-      );
+      .insert(fresh.map((question, index) => ({
+        ...question,
+        mock_test_id: selected,
+        sort_order: start + index
+      })));
 
     if (error) {
       setMessage("Upload failed: " + error.message);
     } else {
       setMessage(
-        `${fresh.length} bilingual questions uploaded successfully. ${
-          preview.length - fresh.length
-        } duplicates skipped.`
+        `${fresh.length} questions uploaded successfully. ${preview.length - fresh.length} duplicates skipped.`
       );
-
       setPreview([]);
-
       const { data } = await supabase
         .from("mock_test_questions")
         .select("*")
         .eq("mock_test_id", selected)
         .order("sort_order");
-
       setQuestions(data || []);
     }
-
     setBusy(false);
   }
 
