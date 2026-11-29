@@ -610,7 +610,7 @@ export default function AdminMockTests() {
         // Reload questions before publishing so the check uses current database data.
         const { data: questionRows, error: questionError } = await supabase
           .from("mock_test_questions")
-          .select("id, question_text, question_text_hi, options, options_hi, correct_option, marks")
+          .select("id, question_text, question_text_hi, question_text_ur, options, options_hi, options_ur, correct_option, marks")
           .eq("mock_test_id", test.id)
           .order("sort_order");
 
@@ -622,17 +622,24 @@ export default function AdminMockTests() {
           return;
         }
 
-        if (!test.title?.trim()) {
-          setMessage("Publishing blocked: the test title is required.");
+        const questionMode = getQuestionLanguageMode(test.exam_category);
+        const displayTitle = questionMode === "urdu"
+          ? (test.title_ur || "")
+          : questionMode === "hindi"
+            ? (test.title_hi || "")
+            : test.title;
+
+        if (!displayTitle?.trim()) {
+          setMessage("Publishing blocked: the test title in its required question language is missing.");
           return;
         }
 
-        const duplicatePublished = tests.find(
-          (item) =>
-            item.id !== test.id &&
-            item.status === "published" &&
-            item.title.trim().toLocaleLowerCase() === test.title.trim().toLocaleLowerCase()
-        );
+        const duplicatePublished = tests.find((item) => {
+          if (item.id === test.id || item.status !== "published") return false;
+          const itemMode = getQuestionLanguageMode(item.exam_category);
+          const itemTitle = itemMode === "urdu" ? item.title_ur : itemMode === "hindi" ? item.title_hi : item.title;
+          return !!itemTitle && itemTitle.trim().toLocaleLowerCase() === displayTitle.trim().toLocaleLowerCase();
+        });
 
         if (duplicatePublished) {
           setMessage(
@@ -680,17 +687,28 @@ export default function AdminMockTests() {
 
           const options = question.options || {};
           const optionsHi = question.options_hi || {};
+          const optionsUr = question.options_ur || {};
+          const hasFourOptions = (source: Record<string, string>) =>
+            ["A", "B", "C", "D"].every((key) =>
+              typeof source[key] === "string" && source[key].trim().length > 0
+            );
+
+          const languageContentValid = questionMode === "bilingual"
+            ? typeof question.question_text === "string" &&
+              question.question_text.trim().length > 0 &&
+              typeof question.question_text_hi === "string" &&
+              question.question_text_hi.trim().length > 0 &&
+              hasFourOptions(options) && hasFourOptions(optionsHi)
+            : questionMode === "hindi"
+              ? typeof question.question_text_hi === "string" &&
+                question.question_text_hi.trim().length > 0 &&
+                hasFourOptions(optionsHi)
+              : typeof question.question_text_ur === "string" &&
+                question.question_text_ur.trim().length > 0 &&
+                hasFourOptions(optionsUr);
+
           const valid =
-            typeof question.question_text === "string" &&
-            question.question_text.trim().length > 0 &&
-            typeof question.question_text_hi === "string" &&
-            question.question_text_hi.trim().length > 0 &&
-            ["A", "B", "C", "D"].every(
-              (key) => typeof options[key] === "string" && options[key].trim().length > 0
-            ) &&
-            ["A", "B", "C", "D"].every(
-              (key) => typeof optionsHi[key] === "string" && optionsHi[key].trim().length > 0
-            ) &&
+            languageContentValid &&
             ["A", "B", "C", "D"].includes(question.correct_option) &&
             Number.isFinite(Number(question.marks)) &&
             Number(question.marks) > 0;
@@ -704,7 +722,7 @@ export default function AdminMockTests() {
             ? ` and ${invalidQuestions.length - 8} more`
             : "";
           setMessage(
-            `Publishing blocked: complete the English/Hindi question text, all four options, correct option and positive marks for question(s) ${shown}${extra}.`
+            `Publishing blocked: complete the required ${questionMode === "urdu" ? "Urdu" : questionMode === "hindi" ? "Hindi" : "English and Hindi"} question text, all four options, correct option and positive marks for question(s) ${shown}${extra}.`
           );
           return;
         }
@@ -717,7 +735,7 @@ export default function AdminMockTests() {
         }
 
         const confirmed = window.confirm(
-          `Publish "${test.title}"?\n\nQuestions: ${publishQuestions.length}\nMaximum marks: ${Number(test.total_marks).toFixed(2)}\nAccess: ${test.access_type === "paid" ? `Paid (₹${Number(test.price).toFixed(2)})` : "Free"}\n\nStudents will be able to see this test.`
+          `Publish "${displayTitle}"?\n\nQuestions: ${publishQuestions.length}\nMaximum marks: ${Number(test.total_marks).toFixed(2)}\nAccess: ${test.access_type === "paid" ? `Paid (₹${Number(test.price).toFixed(2)})` : "Free"}\n\nStudents will be able to see this test.`
         );
 
         if (!confirmed) return;
