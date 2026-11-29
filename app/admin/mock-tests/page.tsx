@@ -21,9 +21,20 @@ type Test = {
   pass_marks?: number | null;
   instructions?: string | null;
   instructions_hi?: string | null;
+  title_ur?: string | null;
+  instructions_ur?: string | null;
 };
 
-const HEADERS = [
+type QuestionLanguageMode = "bilingual" | "hindi" | "urdu";
+
+function getQuestionLanguageMode(examCategory?: string | null): QuestionLanguageMode {
+  const category = (examCategory || "").trim().toLowerCase();
+  if (category.endsWith("urdu")) return "urdu";
+  if (category.endsWith("hindi")) return "hindi";
+  return "bilingual";
+}
+
+const BILINGUAL_HEADERS = [
   "Question (English)", "Question (Hindi)",
   "Option A (English)", "Option A (Hindi)",
   "Option B (English)", "Option B (Hindi)",
@@ -32,6 +43,22 @@ const HEADERS = [
   "Correct Option", "Explanation (English)",
   "Explanation (Hindi)", "Marks"
 ];
+
+const HINDI_HEADERS = [
+  "Question (Hindi)", "Option A (Hindi)", "Option B (Hindi)",
+  "Option C (Hindi)", "Option D (Hindi)", "Correct Option",
+  "Explanation (Hindi)", "Marks"
+];
+
+const URDU_HEADERS = [
+  "Question (Urdu)", "Option A (Urdu)", "Option B (Urdu)",
+  "Option C (Urdu)", "Option D (Urdu)", "Correct Option",
+  "Explanation (Urdu)", "Marks"
+];
+
+function getQuestionHeaders(mode: QuestionLanguageMode) {
+  return mode === "urdu" ? URDU_HEADERS : mode === "hindi" ? HINDI_HEADERS : BILINGUAL_HEADERS;
+}
 
 export default function AdminMockTests() {
   const [tests, setTests] = useState<Test[]>([]);
@@ -50,6 +77,8 @@ export default function AdminMockTests() {
   const [titleHi, setTitleHi] = useState(
     "बिहार SLET 2026 - पुस्तकालय विज्ञान - मॉक टेस्ट 1"
   );
+  const [titleUr, setTitleUr] = useState("");
+  const [instructionsUr, setInstructionsUr] = useState("");
   const [duration, setDuration] = useState("100");
   const [totalMarks, setTotalMarks] = useState("100");
   const [negative, setNegative] = useState("0");
@@ -68,6 +97,7 @@ export default function AdminMockTests() {
   const [editingId, setEditingId] = useState("");
   const [editTitle, setEditTitle] = useState("");
   const [editTitleHi, setEditTitleHi] = useState("");
+  const [editTitleUr, setEditTitleUr] = useState("");
   const [editExamCategory, setEditExamCategory] = useState("SLET - Library Science");
   const [editDuration, setEditDuration] = useState("");
   const [editTotalMarks, setEditTotalMarks] = useState("");
@@ -75,6 +105,7 @@ export default function AdminMockTests() {
   const [editPassMarks, setEditPassMarks] = useState("");
   const [editInstructions, setEditInstructions] = useState("");
   const [editInstructionsHi, setEditInstructionsHi] = useState("");
+  const [editInstructionsUr, setEditInstructionsUr] = useState("");
   const [editAccess, setEditAccess] = useState("free");
   const [editPrice, setEditPrice] = useState("0");
 
@@ -186,9 +217,15 @@ export default function AdminMockTests() {
 
       // A SECURITY DEFINER RPC performs the same admin check server-side and
       // creates the row as a draft, without relying on a client-supplied created_by.
+      const questionMode = getQuestionLanguageMode(examCategory);
+      const primaryTitle = questionMode === "bilingual" ? title.trim() : questionMode === "hindi" ? titleHi.trim() : titleUr.trim();
+      if (!primaryTitle) {
+        throw new Error(questionMode === "urdu" ? "Please enter the Urdu test title." : questionMode === "hindi" ? "Please enter the Hindi test title." : "Please enter both English and Hindi test titles.");
+      }
+
       const { data, error } = await supabase.rpc("admin_create_mock_test", {
-        p_title: title.trim(),
-        p_title_hi: titleHi.trim(),
+        p_title: questionMode === "bilingual" ? title.trim() : primaryTitle,
+        p_title_hi: questionMode === "bilingual" ? titleHi.trim() : primaryTitle,
         p_exam_category: examCategory,
         p_duration_minutes: Number(duration),
         p_total_marks: Number(totalMarks),
@@ -196,8 +233,8 @@ export default function AdminMockTests() {
         p_price: price,
         p_negative_marking: Number(negative),
         p_pass_marks: passMarks === "" ? null : Number(passMarks),
-        p_instructions: instructions,
-        p_instructions_hi: instructionsHi
+        p_instructions: questionMode === "bilingual" ? instructions : null,
+        p_instructions_hi: questionMode === "bilingual" ? instructionsHi : questionMode === "hindi" ? instructionsHi : null
       });
 
       if (error) throw error;
@@ -205,7 +242,17 @@ export default function AdminMockTests() {
         throw new Error("The database created no test record. Please refresh and check Existing Mock Tests.");
       }
 
-      const createdTest = data as Test;
+      let createdTest = data as Test;
+      if (questionMode === "urdu") {
+        const { data: urduTest, error: urduUpdateError } = await supabase
+          .from("mock_tests")
+          .update({ title_ur: titleUr.trim(), instructions_ur: instructionsUr.trim() || null })
+          .eq("id", createdTest.id)
+          .select()
+          .single();
+        if (urduUpdateError) throw urduUpdateError;
+        createdTest = urduTest as Test;
+      }
       setTests((current) => [createdTest, ...current]);
       setSelected(createdTest.id);
       setMessage("Mock test created successfully. It is saved as Draft in " + examCategory + ".");
@@ -223,6 +270,7 @@ export default function AdminMockTests() {
     setEditingId(test.id);
     setEditTitle(test.title || "");
     setEditTitleHi(test.title_hi || "");
+    setEditTitleUr(test.title_ur || "");
     setEditExamCategory(test.exam_category || "SLET - Library Science");
     setEditDuration(String(test.duration_minutes));
     setEditTotalMarks(String(test.total_marks));
@@ -234,6 +282,7 @@ export default function AdminMockTests() {
     );
     setEditInstructions(test.instructions || "");
     setEditInstructionsHi(test.instructions_hi || "");
+    setEditInstructionsUr(test.instructions_ur || "");
     setEditAccess(test.access_type || "free");
     setEditPrice(String(test.price ?? 0));
     setMessage("");
@@ -251,13 +300,16 @@ export default function AdminMockTests() {
       return;
     }
 
+    const questionMode = getQuestionLanguageMode(editExamCategory);
+    const primaryTitle = questionMode === "bilingual" ? editTitle.trim() : questionMode === "hindi" ? editTitleHi.trim() : editTitleUr.trim();
+
     if (
-      !editTitle.trim() ||
-      !editTitleHi.trim() ||
+      !primaryTitle ||
+      (questionMode === "bilingual" && !editTitleHi.trim()) ||
       Number(editDuration) <= 0 ||
       Number(editTotalMarks) <= 0
     ) {
-      setMessage("Please complete the required fields with valid values.");
+      setMessage("Please complete the title for this subject's question language, duration and total marks.");
       return;
     }
 
@@ -267,15 +319,17 @@ export default function AdminMockTests() {
     const { data, error } = await supabase
       .from("mock_tests")
       .update({
-        title: editTitle.trim(),
-        title_hi: editTitleHi.trim(),
+        title: questionMode === "bilingual" ? editTitle.trim() : primaryTitle,
+        title_hi: questionMode === "bilingual" ? editTitleHi.trim() : primaryTitle,
+        title_ur: questionMode === "urdu" ? editTitleUr.trim() : null,
         exam_category: editExamCategory,
         duration_minutes: Number(editDuration),
         total_marks: Number(editTotalMarks),
         negative_marking: Number(editNegative),
         pass_marks: editPassMarks === "" ? null : Number(editPassMarks),
-        instructions: editInstructions,
-        instructions_hi: editInstructionsHi,
+        instructions: questionMode === "bilingual" ? editInstructions : null,
+        instructions_hi: questionMode === "bilingual" ? editInstructionsHi : questionMode === "hindi" ? editInstructionsHi : null,
+        instructions_ur: questionMode === "urdu" ? editInstructionsUr : null,
         access_type: editAccess,
         price
       })
