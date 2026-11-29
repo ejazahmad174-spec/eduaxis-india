@@ -852,6 +852,8 @@ This permanently deletes the test and its attached questions. Tests with student
   }
 
   const selectedTest = tests.find((t) => t.id === selected);
+  const selectedQuestionMode = getQuestionLanguageMode(selectedTest?.exam_category);
+  const selectedQuestionLanguageLabel = selectedQuestionMode === "urdu" ? "Urdu" : selectedQuestionMode === "hindi" ? "Hindi" : "English-Hindi";
 
   return (
     <div className="admin-shell">
@@ -1185,18 +1187,27 @@ This permanently deletes the test and its attached questions. Tests with student
       </section>
 
       <section className="card">
-        <h2>Bilingual Excel Question Upload</h2>
+        <h2>Subject-specific Excel Question Upload</h2>
 
         {selectedTest ? (
           <>
-            <p><strong>Selected test:</strong> {selectedTest.title}</p>
-            <p>
-              Every question and all four options must be entered in both
-              English and Hindi. The correct option is shared by both languages.
-            </p>
+            <p><strong>Selected test:</strong> {
+              selectedQuestionMode === "urdu"
+                ? selectedTest.title_ur || selectedTest.title
+                : selectedQuestionMode === "hindi"
+                  ? selectedTest.title_hi || selectedTest.title
+                  : selectedTest.title
+            }</p>
+            {selectedQuestionMode === "bilingual" ? (
+              <p>Enter every question and all four options in both English and Hindi. The correct option is shared by both languages.</p>
+            ) : selectedQuestionMode === "hindi" ? (
+              <p>Hindi subject: enter the question, all four options and explanation in Hindi only. Students will see Hindi only.</p>
+            ) : (
+              <p dir="rtl" lang="ur">اردو مضمون: سوال، چاروں اختیارات اور وضاحت صرف اردو میں درج کریں۔ طلبہ کو صرف اردو دکھائی جائے گی۔</p>
+            )}
 
             <button type="button" onClick={downloadTemplate}>
-              Download Bilingual Excel Template
+              Download {selectedQuestionLanguageLabel} Excel Template
             </button>
 
             <label>Upload completed Excel file (.xlsx or .xls)</label>
@@ -1212,13 +1223,19 @@ This permanently deletes the test and its attached questions. Tests with student
 
             {preview.length > 0 && (
               <>
-                <h3>Preview: {preview.length} valid bilingual questions</h3>
+                <h3>Preview: {preview.length} valid {selectedQuestionLanguageLabel} questions</h3>
                 <table>
                   <thead>
                     <tr>
                       <th>#</th>
-                      <th>Question (English)</th>
-                      <th>Question (Hindi)</th>
+                      {selectedQuestionMode === "bilingual" ? (
+                        <>
+                          <th>Question (English)</th>
+                          <th>Question (Hindi)</th>
+                        </>
+                      ) : (
+                        <th>Question ({selectedQuestionLanguageLabel})</th>
+                      )}
                       <th>Correct answer</th>
                       <th>Marks</th>
                     </tr>
@@ -1227,8 +1244,14 @@ This permanently deletes the test and its attached questions. Tests with student
                     {preview.slice(0, 5).map((q, i) => (
                       <tr key={i}>
                         <td>{i + 1}</td>
-                        <td>{q.question_text}</td>
-                        <td>{q.question_text_hi}</td>
+                        {selectedQuestionMode === "bilingual" ? (
+                          <>
+                            <td>{q.question_text}</td>
+                            <td>{q.question_text_hi}</td>
+                          </>
+                        ) : (
+                          <td>{selectedQuestionMode === "urdu" ? q.question_text_ur : q.question_text_hi}</td>
+                        )}
                         <td>{q.correct_option}</td>
                         <td>{q.marks}</td>
                       </tr>
@@ -1259,8 +1282,14 @@ This permanently deletes the test and its attached questions. Tests with student
 
         {questions.map((q, i) => (
           <div key={q.id} style={{ borderBottom: "1px solid #ddd", padding: 10 }}>
-            <strong>{i + 1}. {q.question_text}</strong>
-            {q.question_text_hi && <p>{q.question_text_hi}</p>}
+            <strong>{i + 1}. {
+              selectedQuestionMode === "urdu"
+                ? q.question_text_ur || q.question_text
+                : selectedQuestionMode === "hindi"
+                  ? q.question_text_hi || q.question_text
+                  : q.question_text
+            }</strong>
+            {selectedQuestionMode === "bilingual" && q.question_text_hi && <p>{q.question_text_hi}</p>}
             <p>Correct answer: {q.correct_option} | Marks: {q.marks}</p>
             <button onClick={() => deleteQuestion(q.id)}>Delete question</button>
           </div>
