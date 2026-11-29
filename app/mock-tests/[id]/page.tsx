@@ -298,6 +298,8 @@ export default function MockTestExamPage() {
   const saveRequestsRef = useRef<Map<string, Promise<void>>>(new Map());
   const autoSubmitStartedRef = useRef(false);
 
+  const activeExamCategory = exam?.exam_category || preview?.exam_category;
+  const languageMode = getLanguageMode(activeExamCategory);
   const t = labels[language];
 
   useEffect(() => {
@@ -320,7 +322,7 @@ export default function MockTestExamPage() {
       }
       const { data: testPreview, error: previewError } = await supabase
         .from("mock_tests")
-        .select("title,title_hi,instructions,instructions_hi,duration_minutes,total_marks,negative_marking")
+        .select("title,title_hi,title_ur,instructions,instructions_hi,instructions_ur,exam_category,duration_minutes,total_marks,negative_marking")
         .eq("id", testId)
         .eq("status", "published")
         .maybeSingle();
@@ -332,7 +334,9 @@ export default function MockTestExamPage() {
       } else if (!testPreview) {
         setError("This mock test is unavailable.");
       } else {
-        setPreview(testPreview as MockTestPreview);
+        const typedPreview = testPreview as MockTestPreview;
+        setPreview(typedPreview);
+        setLanguage(getDefaultLanguage(typedPreview.exam_category));
       }
 
       setPreviewLoading(false);
@@ -363,6 +367,7 @@ export default function MockTestExamPage() {
         throw new Error("The examination could not be loaded. Please contact support.");
       }
       setExam(examData);
+      setLanguage(getDefaultLanguage(examData.exam_category));
 
       const restoredAnswers: Record<string, OptionKey> = {};
       for (const saved of examData.saved_answers || []) {
@@ -535,10 +540,18 @@ export default function MockTestExamPage() {
   }, [started, exam, current, marked, visited]);
 
   const switchLanguage = () => (
-    <div className="ea-language-control" aria-label={t.language}>
+    <div className={"ea-language-control" + (languageMode !== "bilingual" ? " is-fixed" : "")} aria-label={t.language}>
       <span>{t.language}</span>
-      <button type="button" className={language === "en" ? "is-active" : ""} onClick={() => setLanguage("en")}>English</button>
-      <button type="button" className={language === "hi" ? "is-active" : ""} onClick={() => setLanguage("hi")}>हिन्दी</button>
+      {languageMode === "bilingual" ? (
+        <>
+          <button type="button" className={language === "en" ? "is-active" : ""} onClick={() => setLanguage("en")}>English</button>
+          <button type="button" className={language === "hi" ? "is-active" : ""} onClick={() => setLanguage("hi")}>हिन्दी</button>
+        </>
+      ) : languageMode === "hi" ? (
+        <span className="ea-language-fixed">हिन्दी</span>
+      ) : (
+        <span className="ea-language-fixed" lang="ur" dir="rtl">اردو</span>
+      )}
     </div>
   );
 
@@ -549,6 +562,13 @@ export default function MockTestExamPage() {
 
   const style = [
     ".ea-exam-page{min-height:100vh;background:#f2f6fa;color:#142b43;padding:0 0 36px;font-family:inherit}",
+    ".ea-exam-page.ea-lang-en .ea-exam-question-text,.ea-exam-page.ea-lang-en .ea-exam-option-text{font-family:'DM Sans',Arial,sans-serif;letter-spacing:0;word-spacing:.16em;line-height:1.65}",
+    ".ea-exam-page.ea-lang-hi{font-family:'Noto Sans Devanagari',sans-serif}.ea-exam-page.ea-lang-hi .ea-exam-question-text,.ea-exam-page.ea-lang-hi .ea-exam-option-text,.ea-exam-page.ea-lang-hi .ea-exam-instruction-list,.ea-exam-page.ea-lang-hi .ea-exam-muted{font-family:'Noto Sans Devanagari',sans-serif;letter-spacing:normal;word-spacing:.24em;line-height:1.95}",
+    ".ea-exam-page.ea-lang-hi .ea-exam-question-text{font-weight:700;line-height:1.95}",
+    ".ea-exam-page.ea-lang-ur{font-family:'Noto Nastaliq Urdu',serif;direction:rtl}.ea-exam-page.ea-lang-ur .ea-exam-question-text,.ea-exam-page.ea-lang-ur .ea-exam-option-text,.ea-exam-page.ea-lang-ur .ea-exam-instruction-list,.ea-exam-page.ea-lang-ur .ea-exam-muted{font-family:'Noto Nastaliq Urdu',serif;letter-spacing:normal;word-spacing:.16em;line-height:2.35;text-align:right}",
+    ".ea-exam-page.ea-lang-ur .ea-exam-question-text{font-size:clamp(22px,2vw,28px);font-weight:600}.ea-exam-page.ea-lang-ur .ea-exam-instruction-list{padding:0 22px 0 0}",
+    ".ea-exam-page.ea-lang-ur .ea-exam-option{flex-direction:row-reverse}.ea-exam-page.ea-lang-ur .ea-exam-option-text{text-align:right}",
+    ".ea-language-fixed{display:inline-flex;align-items:center;min-height:36px;padding:7px 13px;border-radius:8px;background:#1557a6;color:#fff;font-weight:800}.ea-language-control.is-fixed{gap:10px}",
     ".ea-exam-brandbar{background:#102b46;color:#fff;padding:13px 24px;display:flex;justify-content:space-between;align-items:center;gap:14px}",
     ".ea-exam-brand{font-size:17px;font-weight:850;letter-spacing:.1px}.ea-exam-brand span{color:#62d4c8}.ea-exam-mode{font-size:11px;letter-spacing:1.1px;color:#c9e3e5;font-weight:800}",
     ".ea-exam-container{max-width:1440px;margin:0 auto;padding:20px 24px}.ea-exam-back{display:inline-flex;color:#1760a6;text-decoration:none;font-weight:700;margin:0 0 16px}",
@@ -619,7 +639,7 @@ export default function MockTestExamPage() {
             <div>
               <div className="ea-exam-kicker" style={{ color: "#72ded4" }}>EDUAXIS INDIA · MOCK TEST REPORT</div>
               <h1>{t.result}</h1>
-              <p>{language === "hi" ? exam.test_title_hi || exam.test_title : exam.test_title}</p>
+              <p>{language === "hi" ? exam.test_title_hi || "" : language === "ur" ? exam.test_title_ur || "" : exam.test_title}</p>
               <p style={{ marginTop: 8, fontSize: 12 }}>{t.resultSubtitle}</p>
               <span className={"ea-report-status " + (result.passed === null ? "" : result.passed ? "is-pass" : "is-fail")}>
                 {result.passed === null ? result.status === "time_expired" ? t.timeExpired : t.result : result.passed ? t.passed : t.notPassed}
@@ -710,8 +730,16 @@ export default function MockTestExamPage() {
                   const isAnswered = item.selected_option !== null;
                   const statusClass = isCorrect ? "is-correct" : isAnswered ? "is-incorrect" : "is-unanswered";
                   const statusLabel = isCorrect ? t.correct : isAnswered ? t.incorrect : t.unanswered;
-                  const questionText = language === "hi" ? item.question_text_hi || item.question_text : item.question_text;
-                  const optionText = language === "hi" ? item.options_hi || item.options : item.options;
+                  const questionText = language === "hi"
+                    ? item.question_text_hi || ""
+                    : language === "ur"
+                      ? item.question_text_ur || ""
+                      : item.question_text;
+                  const optionText = language === "hi"
+                    ? item.options_hi || {}
+                    : language === "ur"
+                      ? item.options_ur || {}
+                      : item.options;
                   return (
                     <details key={item.question_id} className="ea-review-item" open={review.length <= 8}>
                       <summary>
@@ -732,7 +760,7 @@ export default function MockTestExamPage() {
                           <div className="ea-report-breakdown-item">{t.correctAnswer}<strong>{item.correct_option}</strong></div>
                           <div className="ea-report-breakdown-item">{t.marksAwarded}<strong>{Number(item.awarded_marks).toFixed(2)}</strong></div>
                         </div>
-                        <div className="ea-review-explanation"><strong>{t.explanation}: </strong>{language === "hi" ? item.explanation_hi || item.explanation || t.noExplanation : item.explanation || t.noExplanation}</div>
+                        <div className="ea-review-explanation"><strong>{t.explanation}: </strong>{language === "hi" ? item.explanation_hi || t.noExplanation : language === "ur" ? item.explanation_ur || t.noExplanation : item.explanation || t.noExplanation}</div>
                       </div>
                     </details>
                   );
@@ -806,8 +834,16 @@ export default function MockTestExamPage() {
   }
 
   const progressPercent = exam.questions.length > 0 ? answeredCount / exam.questions.length * 100 : 0;
-  const questionText = language === "hi" ? currentQuestion.question_text_hi || currentQuestion.question_text : currentQuestion.question_text;
-  const questionOptions = language === "hi" ? currentQuestion.options_hi || currentQuestion.options : currentQuestion.options;
+  const questionText = language === "hi"
+    ? currentQuestion.question_text_hi || ""
+    : language === "ur"
+      ? currentQuestion.question_text_ur || ""
+      : currentQuestion.question_text;
+  const questionOptions = language === "hi"
+    ? currentQuestion.options_hi || {}
+    : language === "ur"
+      ? currentQuestion.options_ur || {}
+      : currentQuestion.options;
   const currentIsMarked = marked.includes(currentQuestion.id);
 
   return (
@@ -821,7 +857,7 @@ export default function MockTestExamPage() {
       <div className="ea-exam-sticky">
         <div className="ea-exam-sticky-inner">
           <div>
-            <div className="ea-exam-title">{language === "hi" ? exam.test_title_hi || exam.test_title : exam.test_title}</div>
+            <div className="ea-exam-title">{language === "hi" ? exam.test_title_hi || "" : language === "ur" ? exam.test_title_ur || "" : exam.test_title}</div>
             <div className="ea-exam-subtitle">{t.answered}: {answeredCount} / {exam.questions.length} · {t.remaining}: {unansweredCount}</div>
           </div>
           <div className={"ea-exam-timer " + (secondsLeft <= 300 ? "is-low" : "")}>
