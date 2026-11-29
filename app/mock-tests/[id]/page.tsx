@@ -5,16 +5,31 @@ import { useParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import StudentNavigation from "@/components/student/StudentNavigation";
 
-type Language = "en" | "hi";
+type Language = "en" | "hi" | "ur";
+type LanguageMode = "bilingual" | "hi" | "ur";
+
+function getLanguageMode(examCategory?: string | null): LanguageMode {
+  const category = (examCategory || "").trim().toLowerCase();
+  if (category.endsWith("urdu")) return "ur";
+  if (category.endsWith("hindi")) return "hi";
+  return "bilingual";
+}
+
+function getDefaultLanguage(examCategory?: string | null): Language {
+  const mode = getLanguageMode(examCategory);
+  return mode === "bilingual" ? "en" : mode;
+}
 type OptionKey = "A" | "B" | "C" | "D";
 type ExamOptions = Record<OptionKey, string>;
 
 type ExamQuestion = {
   id: string;
   question_text: string;
-  question_text_hi?: string;
+  question_text_hi?: string | null;
+  question_text_ur?: string | null;
   options: ExamOptions;
-  options_hi?: ExamOptions;
+  options_hi?: ExamOptions | null;
+  options_ur?: ExamOptions | null;
   marks: number;
   sort_order: number;
 };
@@ -28,8 +43,11 @@ type ExamData = {
   attempt_id: string;
   test_title: string;
   test_title_hi?: string;
+  test_title_ur?: string;
   instructions?: string;
   instructions_hi?: string;
+  instructions_ur?: string;
+  exam_category?: string | null;
   duration_minutes: number;
   total_marks: number;
   negative_marking: number;
@@ -43,8 +61,11 @@ type ExamData = {
 type MockTestPreview = {
   title: string;
   title_hi?: string | null;
+  title_ur?: string | null;
   instructions?: string | null;
   instructions_hi?: string | null;
+  instructions_ur?: string | null;
+  exam_category: string;
   duration_minutes: number | null;
   total_marks: number | null;
   negative_marking: number;
@@ -53,9 +74,11 @@ type MockTestPreview = {
 type ReviewQuestion = {
   question_id: string;
   question_text: string;
-  question_text_hi?: string;
+  question_text_hi?: string | null;
+  question_text_ur?: string | null;
   options: ExamOptions;
-  options_hi?: ExamOptions;
+  options_hi?: ExamOptions | null;
+  options_ur?: ExamOptions | null;
   correct_option: OptionKey;
   explanation?: string | null;
   explanation_hi?: string | null;
@@ -112,6 +135,18 @@ const labels = {
     strongAccuracy: "Good accuracy. Keep strengthening your consistency.",
     improveAccuracy: "Review the incorrect answers and revisit the underlying concepts.",
     unansweredAdvice: "You left some questions unanswered. Practise time allocation and question selection.",
+    secureMode: "SECURE EXAMINATION MODE", examMode: "EDUAXIS INDIA · EXAMINATION MODE",
+    timeRemaining: "Time remaining", mcq: "MCQ", questionFormat: "Question format",
+    minutes: "min", marks: "marks", perIncorrectAnswer: "marks per incorrect answer.",
+    loading: "Loading examination…", submitting: "Submitting…", questionNavigation: "Question navigation",
+    instructionsList: [
+      "All questions are multiple-choice questions with four options.",
+      "Select one option. Your answers are saved automatically as you work.",
+      "Move between questions using the question palette.",
+      "Use Mark for Review to flag a question and return to it later.",
+      "The countdown follows the server-side deadline and continues if you refresh.",
+      "After submission, your score and question-wise answer analysis will be available."
+    ],
   },
   hi: {
     back: "मॉक टेस्ट पर वापस जाएँ", instructions: "परीक्षा के निर्देश", start: "परीक्षा शुरू करें",
@@ -137,7 +172,7 @@ const labels = {
     yourAnswer: "आपका उत्तर", correctAnswer: "सही उत्तर", notAnswered: "उत्तर नहीं दिया",
     explanation: "व्याख्या", noExplanation: "इस प्रश्न की व्याख्या उपलब्ध नहीं है।",
     marksAwarded: "प्राप्त अंक", timeExpired: "समय समाप्त हो गया। सहेजे गए उत्तर स्वतः जमा कर दिए गए।",
-    saveNotice: "आपके उत्तर काम करते समय स्वतः सहेजे जाते हैं।", negative: "नकारात्मक अंक",
+    saveNotice: "आपके उत्तर काम करते समय स्वतः सहेजे जाते हैं।", negative: "नकारात्मक अंकन",
     totalMarks: "कुल अंक", duration: "अवधि", submitSummary: "जमा करने का सारांश",
     savedAnswers: "सहेजे गए उत्तर", unansweredCount: "अनुत्तरित प्रश्न",
     return: "मॉक टेस्ट पर वापस जाएँ", retake: "एक और प्रयास करें", retrySubmit: "दोबारा जमा करें",
@@ -145,6 +180,63 @@ const labels = {
     strongAccuracy: "अच्छी सटीकता। इसी निरंतरता को बनाए रखें।",
     improveAccuracy: "गलत उत्तरों की समीक्षा करें और संबंधित अवधारणाओं को दोहराएँ।",
     unansweredAdvice: "कुछ प्रश्न अनुत्तरित रहे। समय प्रबंधन और प्रश्न चयन का अभ्यास करें।",
+    secureMode: "सुरक्षित परीक्षा मोड", examMode: "एडुअक्स इंडिया · परीक्षा मोड",
+    timeRemaining: "शेष समय", mcq: "बहुविकल्पीय प्रश्न", questionFormat: "प्रश्न का प्रारूप",
+    minutes: "मिनट", marks: "अंक", perIncorrectAnswer: "प्रत्येक गलत उत्तर पर।",
+    loading: "परीक्षा लोड हो रही है…", submitting: "जमा किया जा रहा है…", questionNavigation: "प्रश्नों पर जाएँ",
+    instructionsList: [
+      "सभी प्रश्न चार विकल्पों वाले बहुविकल्पीय प्रश्न हैं।",
+      "प्रत्येक प्रश्न में एक विकल्प चुनें। आपके उत्तर काम करते समय स्वतः सहेजे जाते हैं।",
+      "प्रश्न सूची का उपयोग करके प्रश्नों के बीच जाएँ।",
+      "किसी प्रश्न को बाद में देखने के लिए उसे समीक्षा हेतु चिह्नित करें।",
+      "समय-सीमा सर्वर पर निर्धारित होती है और पृष्ठ रीफ़्रेश करने पर भी जारी रहती है।",
+      "परीक्षा जमा करने के बाद आपका प्राप्तांक और प्रश्नवार उत्तर विश्लेषण उपलब्ध होगा।"
+    ],
+  },
+  ur: {
+    back: "موک ٹیسٹس پر واپس جائیں", instructions: "امتحان کے لیے ہدایات", start: "امتحان شروع کریں",
+    starting: "امتحان شروع ہو رہا ہے…", question: "سوال", of: "میں سے", answered: "جواب دیے گئے",
+    remaining: "باقی", previous: "پچھلا", next: "اگلا", saveNext: "محفوظ کریں اور آگے بڑھیں",
+    clear: "جواب ہٹائیں", mark: "جائزے کے لیے نشان لگائیں اور آگے بڑھیں", marked: "جائزے کے لیے نشان زد",
+    unmark: "جائزے کا نشان ہٹائیں", navigator: "سوالات کی فہرست", legend: "سوال کی حالت",
+    language: "سوال کی زبان", saved: "تمام جوابات محفوظ ہو گئے", saving: "جواب محفوظ ہو رہا ہے…",
+    saveError: "جواب محفوظ نہیں ہو سکا۔ آگے بڑھنے سے پہلے انٹرنیٹ چیک کریں۔",
+    submit: "امتحان جمع کریں", submitTitle: "کیا آپ اپنا امتحان جمع کرنا چاہتے ہیں؟",
+    submitBody: "حتمی جمع کرانے سے پہلے اپنی کوشش کا خلاصہ دیکھیں۔ جمع کرانے کے بعد جوابات تبدیل نہیں ہو سکیں گے۔",
+    confirmSubmit: "تصدیق کریں اور جمع کریں", reviewUnanswered: "بغیر جواب والے سوالات دیکھیں",
+    cancel: "امتحان جاری رکھیں", correct: "درست", incorrect: "غلط", unanswered: "بغیر جواب",
+    visited: "دیکھا گیا", notVisited: "نہیں دیکھا", result: "آپ کی کارکردگی کی رپورٹ",
+    resultSubtitle: "آپ کے امتحان کی جانچ ہو چکی ہے۔ اپنی کارکردگی اور ہر جواب کا جائزہ لیں۔",
+    passed: "آپ یہ موک ٹیسٹ پاس کر گئے", notPassed: "آپ مطلوبہ کامیابی کے نمبر حاصل نہیں کر سکے",
+    score: "حاصل کردہ نمبر", percentage: "نمبر کا فیصد", attempted: "حل کیے گئے", accuracy: "درستگی",
+    attemptRate: "کوشش کی شرح", timeTaken: "صرف کیا گیا وقت", positiveMarks: "حاصل کردہ نمبر",
+    negativeMarks: "منفی نمبر", passMark: "کامیابی کے نمبر", performanceBreakdown: "کارکردگی کا تجزیہ",
+    answerAnalysis: "جواب کا تجزیہ", answerReview: "ہر سوال کا جائزہ",
+    reviewHint: "منتخب جواب، درست جواب اور وضاحت دیکھنے کے لیے سوال کھولیں۔",
+    all: "تمام", showCorrect: "درست", showIncorrect: "غلط", showUnanswered: "بغیر جواب",
+    yourAnswer: "آپ کا جواب", correctAnswer: "درست جواب", notAnswered: "جواب نہیں دیا",
+    explanation: "وضاحت", noExplanation: "اس سوال کی وضاحت دستیاب نہیں ہے۔",
+    marksAwarded: "حاصل کردہ نمبر", timeExpired: "وقت ختم ہوگیا۔ آپ کے محفوظ جوابات خودکار طور پر جمع کر دیے گئے۔",
+    saveNotice: "آپ کے جوابات کام کے دوران خودکار طور پر محفوظ ہوتے ہیں۔", negative: "منفی نمبرنگ",
+    totalMarks: "کل نمبر", duration: "دورانیہ", submitSummary: "جمع کرانے کا خلاصہ",
+    savedAnswers: "محفوظ جوابات", unansweredCount: "بغیر جواب سوالات",
+    return: "موک ٹیسٹس پر واپس جائیں", retake: "دوبارہ کوشش کریں", retrySubmit: "دوبارہ جمع کریں",
+    noQuestions: "اس فلٹر کے مطابق کوئی سوال نہیں ملا۔", performanceTip: "کارکردگی کی رہنمائی",
+    strongAccuracy: "اچھی درستگی۔ اپنی مستقل مزاجی برقرار رکھیں۔",
+    improveAccuracy: "غلط جوابات کا جائزہ لیں اور متعلقہ تصورات دوبارہ پڑھیں۔",
+    unansweredAdvice: "کچھ سوالات کے جوابات نہیں دیے گئے۔ وقت کی تقسیم کی مشق کریں۔",
+    secureMode: "محفوظ امتحانی موڈ", examMode: "ایڈوایکس انڈیا · امتحانی موڈ",
+    timeRemaining: "باقی وقت", mcq: "کثیر الانتخابی سوالات", questionFormat: "سوال کی قسم",
+    minutes: "منٹ", marks: "نمبر", perIncorrectAnswer: "ہر غلط جواب پر۔",
+    loading: "امتحان لوڈ ہو رہا ہے…", submitting: "جمع کیا جا رہا ہے…", questionNavigation: "سوالات کی رہنمائی",
+    instructionsList: [
+      "تمام سوالات چار اختیارات پر مشتمل کثیر الانتخابی سوالات ہیں۔",
+      "ہر سوال کے لیے ایک اختیار منتخب کریں۔ آپ کے جوابات خودکار طور پر محفوظ ہوتے ہیں۔",
+      "سوالات کی فہرست کے ذریعے ایک سوال سے دوسرے سوال پر جائیں۔",
+      "کسی سوال پر بعد میں واپس آنے کے لیے اسے جائزے کے لیے نشان زد کریں۔",
+      "وقت کی گنتی سرور کی مقرر کردہ آخری مدت کے مطابق جاری رہتی ہے، چاہے صفحہ دوبارہ کھولا جائے۔",
+      "امتحان جمع کرنے کے بعد آپ کے نمبر اور ہر سوال کا تجزیہ دستیاب ہوگا۔"
+    ],
   },
 };
 
