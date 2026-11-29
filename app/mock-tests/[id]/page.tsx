@@ -101,6 +101,7 @@ type ReviewFilter = "all" | "correct" | "incorrect" | "unanswered";
 type StoredExamUi = { current?: number; marked?: string[]; visited?: string[] };
 
 const optionKeys: OptionKey[] = ["A", "B", "C", "D"];
+const emptyOptions: ExamOptions = { A: "", B: "", C: "", D: "" };
 
 const labels = {
   en: {
@@ -745,10 +746,10 @@ export default function MockTestExamPage() {
                     : language === "ur"
                       ? item.question_text_ur || ""
                       : item.question_text;
-                  const optionText = language === "hi"
-                    ? item.options_hi || {}
+                  const optionText: ExamOptions = language === "hi"
+                    ? item.options_hi || emptyOptions
                     : language === "ur"
-                      ? item.options_ur || {}
+                      ? item.options_ur || emptyOptions
                       : item.options;
                   return (
                     <details key={item.question_id} className="ea-review-item" open={review.length <= 8}>
@@ -836,10 +837,10 @@ export default function MockTestExamPage() {
     : language === "ur"
       ? currentQuestion.question_text_ur || ""
       : currentQuestion.question_text;
-  const questionOptions = language === "hi"
-    ? currentQuestion.options_hi || {}
+  const questionOptions: ExamOptions = language === "hi"
+    ? currentQuestion.options_hi || emptyOptions
     : language === "ur"
-      ? currentQuestion.options_ur || {}
+      ? currentQuestion.options_ur || emptyOptions
       : currentQuestion.options;
   const currentIsMarked = marked.includes(currentQuestion.id);
 
