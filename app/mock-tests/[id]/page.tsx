@@ -82,6 +82,7 @@ type ReviewQuestion = {
   correct_option: OptionKey;
   explanation?: string | null;
   explanation_hi?: string | null;
+  explanation_ur?: string | null;
   selected_option: OptionKey | null;
   is_correct: boolean;
   awarded_marks: number;
