@@ -196,8 +196,7 @@ BEGIN
         'questions', v_questions
     );
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.submit_mock_test(p_attempt_id uuid, p_answers jsonb)
  RETURNS jsonb
@@ -423,5 +422,4 @@ BEGIN
         'review', v_review
     );
 END;
-$function$
-
+$function$;
