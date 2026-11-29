@@ -136,7 +136,9 @@ const labels = {
     strongAccuracy: "Good accuracy. Keep strengthening your consistency.",
     improveAccuracy: "Review the incorrect answers and revisit the underlying concepts.",
     unansweredAdvice: "You left some questions unanswered. Practise time allocation and question selection.",
-    secureMode: "SECURE EXAMINATION MODE", examMode: "EDUAXIS INDIA · EXAMINATION MODE",
+    secureMode: "SECURE EXAMINATION MODE", examMode: "EDUAXIS INDIA · EXAMINATION MODE", examReport: "EDUAXIS INDIA · MOCK TEST REPORT",
+    resultCalculation: "Your results are calculated from the submitted answers and the test marking rules.",
+    resultAnalysisHint: "Understand your marks, accuracy and test coverage at a glance.",
     timeRemaining: "Time remaining", mcq: "MCQ", questionFormat: "Question format",
     minutes: "min", marks: "marks", perIncorrectAnswer: "marks per incorrect answer.",
     loading: "Loading examination…", submitting: "Submitting…", questionNavigation: "Question navigation",
@@ -181,7 +183,9 @@ const labels = {
     strongAccuracy: "अच्छी सटीकता। इसी निरंतरता को बनाए रखें।",
     improveAccuracy: "गलत उत्तरों की समीक्षा करें और संबंधित अवधारणाओं को दोहराएँ।",
     unansweredAdvice: "कुछ प्रश्न अनुत्तरित रहे। समय प्रबंधन और प्रश्न चयन का अभ्यास करें।",
-    secureMode: "सुरक्षित परीक्षा मोड", examMode: "एडुअक्स इंडिया · परीक्षा मोड",
+    secureMode: "सुरक्षित परीक्षा मोड", examMode: "एडुअक्स इंडिया · परीक्षा मोड", examReport: "एडुअक्स इंडिया · मॉक टेस्ट रिपोर्ट",
+    resultCalculation: "आपका परिणाम जमा किए गए उत्तरों और परीक्षा के मूल्यांकन नियमों के आधार पर तैयार किया गया है।",
+    resultAnalysisHint: "अपने प्राप्तांक, सटीकता और परीक्षा में किए गए प्रयास का संक्षिप्त विश्लेषण देखें।",
     timeRemaining: "शेष समय", mcq: "बहुविकल्पीय प्रश्न", questionFormat: "प्रश्न का प्रारूप",
     minutes: "मिनट", marks: "अंक", perIncorrectAnswer: "प्रत्येक गलत उत्तर पर।",
     loading: "परीक्षा लोड हो रही है…", submitting: "जमा किया जा रहा है…", questionNavigation: "प्रश्नों पर जाएँ",
@@ -226,7 +230,9 @@ const labels = {
     strongAccuracy: "اچھی درستگی۔ اپنی مستقل مزاجی برقرار رکھیں۔",
     improveAccuracy: "غلط جوابات کا جائزہ لیں اور متعلقہ تصورات دوبارہ پڑھیں۔",
     unansweredAdvice: "کچھ سوالات کے جوابات نہیں دیے گئے۔ وقت کی تقسیم کی مشق کریں۔",
-    secureMode: "محفوظ امتحانی موڈ", examMode: "ایڈوایکس انڈیا · امتحانی موڈ",
+    secureMode: "محفوظ امتحانی موڈ", examMode: "ایڈوایکس انڈیا · امتحانی موڈ", examReport: "ایڈوایکس انڈیا · موک ٹیسٹ رپورٹ",
+    resultCalculation: "آپ کا نتیجہ جمع کرائے گئے جوابات اور امتحان کے جانچ کے اصولوں کی بنیاد پر تیار کیا گیا ہے۔",
+    resultAnalysisHint: "اپنے حاصل کردہ نمبروں، درستگی اور امتحانی کارکردگی کا خلاصہ دیکھیں۔",
     timeRemaining: "باقی وقت", mcq: "کثیر الانتخابی سوالات", questionFormat: "سوال کی قسم",
     minutes: "منٹ", marks: "نمبر", perIncorrectAnswer: "ہر غلط جواب پر۔",
     loading: "امتحان لوڈ ہو رہا ہے…", submitting: "جمع کیا جا رہا ہے…", questionNavigation: "سوالات کی رہنمائی",
@@ -648,9 +654,9 @@ export default function MockTestExamPage() {
         <div className="ea-report-wrap">
           <div className="ea-report-hero">
             <div>
-              <div className="ea-exam-kicker" style={{ color: "#72ded4" }}>EDUAXIS INDIA · MOCK TEST REPORT</div>
+              <div className="ea-exam-kicker" style={{ color: "#72ded4" }}>{t.examReport}</div>
               <h1>{t.result}</h1>
-              <p>{language === "hi" ? exam.test_title_hi || "" : language === "ur" ? exam.test_title_ur || "" : exam.test_title}</p>
+              <p>{localizedTestTitle}</p>
               <p style={{ marginTop: 8, fontSize: 12 }}>{t.resultSubtitle}</p>
               <span className={"ea-report-status " + (result.passed === null ? "" : result.passed ? "is-pass" : "is-fail")}>
                 {result.passed === null ? result.status === "time_expired" ? t.timeExpired : t.result : result.passed ? t.passed : t.notPassed}
@@ -675,7 +681,7 @@ export default function MockTestExamPage() {
           <div className="ea-report-grid">
             <section className="ea-report-panel">
               <h2>{t.performanceBreakdown}</h2>
-              <p>Your results are calculated from the submitted answers and the test marking rules.</p>
+              <p>{t.resultCalculation}</p>
               <div className="ea-report-bar" aria-label="Answer distribution">
                 <span className="correct" style={{ width: (review.length ? correct / review.length * 100 : 0) + "%" }} />
                 <span className="incorrect" style={{ width: (review.length ? incorrect / review.length * 100 : 0) + "%" }} />
@@ -691,7 +697,7 @@ export default function MockTestExamPage() {
 
             <section className="ea-report-panel">
               <h2>{t.answerAnalysis}</h2>
-              <p>Understand your marks, accuracy and test coverage at a glance.</p>
+              <p>{t.resultAnalysisHint}</p>
               <div className="ea-report-line">
                 <span className="ea-report-line-label">{t.percentage}</span>
                 <div className="ea-report-line-track"><div className="ea-report-line-fill" style={{ width: Math.max(0, Math.min(100, scorePercent)) + "%" }} /></div>
