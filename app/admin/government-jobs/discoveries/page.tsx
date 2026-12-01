@@ -13,6 +13,7 @@ type NoticeCategory =
   | 'admit_card'
   | 'result_answer_key'
   | 'syllabus'
+  | 'admission'
   | 'other_update';
 
 type Discovery = {
@@ -70,6 +71,7 @@ const categoryFilters = [
   { value: 'admit_card', label: 'Admit Cards' },
   { value: 'result_answer_key', label: 'Results & Answer Keys' },
   { value: 'syllabus', label: 'Syllabus' },
+  { value: 'admission', label: 'Admission & Entrance Exams' },
   { value: 'other_update', label: 'Other Updates' },
 ];
 
@@ -79,6 +81,7 @@ const categoryLabels: Record<NoticeCategory, string> = {
   admit_card: 'Admit Cards',
   result_answer_key: 'Results & Answer Keys',
   syllabus: 'Syllabus',
+  admission: 'Admission & Entrance Exams',
   other_update: 'Other Updates',
 };
 
@@ -91,6 +94,7 @@ const categoryColors: Record<
   admit_card: { background: '#f0eaff', color: '#6336a5' },
   result_answer_key: { background: '#fff4df', color: '#98620a' },
   syllabus: { background: '#e8f1fb', color: '#174a7c' },
+  admission: { background: '#fff4df', color: '#98620a' },
   other_update: { background: '#edf3f8', color: '#34536e' },
 };
 
@@ -455,6 +459,8 @@ export default function DiscoveredGovernmentJobsPage() {
           searchableText
         );
       const isSyllabus = /\\b(syllabus|exam pattern)\\b/i.test(searchableText);
+      const isAdmission = item.notice_category === 'admission' ||
+        /admission|entrance|counselling|counseling|seat allotment|prospectus|scholarship|olympiad|nmms|deled|b\.ed|cet-bed|dcece|itic|aissee|jnvst|rimc|rms cet/i.test(searchableText);
       const isVacancy =
         item.notice_category === 'government_job' && !isCancellation;
 
@@ -583,6 +589,7 @@ export default function DiscoveredGovernmentJobsPage() {
           | 'admit_card'
           | 'result_answer_key'
           | 'syllabus'
+          | 'admission'
           | 'other_update' = 'other_update';
 
         if (isCancellation) {
@@ -593,6 +600,8 @@ export default function DiscoveredGovernmentJobsPage() {
           updateCategory = 'result_answer_key';
         } else if (isSyllabus || item.notice_category === 'syllabus') {
           updateCategory = 'syllabus';
+        } else if (isAdmission) {
+          updateCategory = 'admission';
         } else if (item.notice_category === 'recruitment_notice') {
           updateCategory = 'recruitment_notice';
         }
@@ -629,8 +638,8 @@ export default function DiscoveredGovernmentJobsPage() {
             category: updateCategory,
             title,
             organization: details.department || sourceName,
-            exam_name: null,
-            state: 'All India',
+            exam_name: isAdmission ? sourceName : null,
+            state: sources.find((source) => source.id === item.source_id)?.state || 'All India',
             description,
             notice_date: toISODate(item.discovered_at),
             event_date: toISODate(details.examination_date),
