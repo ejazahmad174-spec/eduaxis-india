@@ -794,6 +794,25 @@ export default function DiscoveredGovernmentJobsPage() {
             from official websites. Verify every notice before publishing.
           </p>
 
+          <div style={{ display: 'flex', justifyContent: 'flex-end', margin: '14px 0 18px' }}>
+            <button
+              type="button"
+              onClick={runCollection}
+              disabled={collecting || busyId !== null}
+              style={{
+                padding: '11px 16px',
+                border: 0,
+                borderRadius: 8,
+                background: collecting ? '#647b91' : '#102d49',
+                color: '#fff',
+                fontWeight: 700,
+                cursor: collecting || busyId !== null ? 'not-allowed' : 'pointer',
+              }}
+            >
+              {collecting ? 'Collecting Notices...' : 'Run Collection & Refresh'}
+            </button>
+          </div>
+
           {message && (
             <div
               style={{
@@ -1026,24 +1045,6 @@ export default function DiscoveredGovernmentJobsPage() {
 >
   {collecting ? 'Processing...' : 'Process One PDF'}
 </button>
-            <button
-              type="button"
-              onClick={runCollection}
-              disabled={collecting || busyId !== null}
-              style={{
-                padding: '10px 15px',
-                border: 0,
-                borderRadius: 8,
-                background: collecting ? '#647b91' : '#102d49',
-                color: '#fff',
-                fontWeight: 700,
-                cursor: collecting ? 'not-allowed' : 'pointer',
-              }}
-            >
-              {collecting
-                ? 'Collecting Notices...'
-                : 'Run Collection & Refresh'}
-            </button>
           </div>
 
           {visibleItems.length === 0 ? (
