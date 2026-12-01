@@ -38,7 +38,7 @@ function isPdfUrl(value: string): boolean {
 }
 
 function getTargetPages(sourceUrl: string): string[] {
-  const hostname = new URL(sourceUrl).hostname.toLowerCase();
+  const hostname = new URL(sourceUrl).hostname.toLowerCase().replace(/^www\./, "");
 
   if (hostname === "bpsc.bihar.gov.in") {
     return [
