@@ -13,6 +13,7 @@ type NoticeCategory =
   | 'admit_card'
   | 'result_answer_key'
   | 'syllabus'
+  | 'admission'
   | 'other_update';
 
 type Discovery = {
@@ -52,6 +53,9 @@ type Discovery = {
 type JobSource = {
   id: string;
   source_name: string;
+  organization?: string | null;
+  state?: string | null;
+  default_notice_category?: NoticeCategory;
 };
 
 const statusFilters = [
@@ -70,6 +74,7 @@ const categoryFilters = [
   { value: 'admit_card', label: 'Admit Cards' },
   { value: 'result_answer_key', label: 'Results & Answer Keys' },
   { value: 'syllabus', label: 'Syllabus' },
+  { value: 'admission', label: 'Entrance Exams & Admissions' },
   { value: 'other_update', label: 'Other Updates' },
 ];
 
@@ -79,6 +84,7 @@ const categoryLabels: Record<NoticeCategory, string> = {
   admit_card: 'Admit Cards',
   result_answer_key: 'Results & Answer Keys',
   syllabus: 'Syllabus',
+  admission: 'Entrance Exams & Admissions',
   other_update: 'Other Updates',
 };
 
@@ -91,6 +97,7 @@ const categoryColors: Record<
   admit_card: { background: '#f0eaff', color: '#6336a5' },
   result_answer_key: { background: '#fff4df', color: '#98620a' },
   syllabus: { background: '#e8f1fb', color: '#174a7c' },
+  admission: { background: '#e9f6f7', color: '#116b70' },
   other_update: { background: '#edf3f8', color: '#34536e' },
 };
 
@@ -124,7 +131,7 @@ export default function DiscoveredGovernmentJobsPage() {
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [message, setMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
-  const [collectionResults, setCollectionResults] = useState<Array<{ source: string; pages_checked: number; found: number; pdfs_read: number; error?: string }>>([]);
+  const [collectionResults, setCollectionResults] = useState<Array<{ source: string; pages_checked: number; found: number; pdfs_queued: number; error?: string }>>([]);
 
   // Load existing discoveries and source names.
   const loadDiscoveries = useCallback(async () => {
@@ -146,7 +153,7 @@ export default function DiscoveredGovernmentJobsPage() {
 
       client
         .from('government_job_sources')
-        .select('id,source_name'),
+        .select('id,source_name,organization,state,default_notice_category'),
     ]);
 
     if (discoveriesResult.error) {
@@ -212,15 +219,7 @@ export default function DiscoveredGovernmentJobsPage() {
       setCollectionResults(Array.isArray(result.results) ? result.results : []);
 
       setMessage(
-        `Collection completed successfully. Sources checked: ${
-          result.sources_checked ?? 0
-        }. Candidate links found: ${
-          result.candidate_links_found ?? 0
-        }. PDFs processed: ${
-          result.pdfs_processed ?? 0
-        }. PDFs successfully read: ${
-          result.pdfs_successfully_read ?? 0
-        }.`
+        `Source scan finished. Checked: ${result.sources_checked ?? 0}; successful: ${result.sources_succeeded ?? 0}; failed: ${result.sources_failed ?? 0}; candidate notices: ${result.candidate_links_found ?? 0}; PDFs queued for extraction: ${result.pdfs_queued ?? 0}. All discoveries remain unpublished until admin review.`
       );
     } catch (error) {
       setErrorMessage(
@@ -340,6 +339,7 @@ export default function DiscoveredGovernmentJobsPage() {
   // Get the official source name for a discovered notice.
   function getSourceName(sourceId: string): string {
     return (
+      sources.find(source => source.id === sourceId)?.organization ||
       sources.find(source => source.id === sourceId)?.source_name ||
       'Official Government Source'
     );
@@ -583,9 +583,12 @@ export default function DiscoveredGovernmentJobsPage() {
           | 'admit_card'
           | 'result_answer_key'
           | 'syllabus'
+          | 'admission'
           | 'other_update' = 'other_update';
 
-        if (isCancellation) {
+        if (item.notice_category === 'admission') {
+          updateCategory = 'admission';
+        } else if (isCancellation) {
           updateCategory = 'recruitment_notice';
         } else if (isAdmitCard || item.notice_category === 'admit_card') {
           updateCategory = 'admit_card';
@@ -629,8 +632,8 @@ export default function DiscoveredGovernmentJobsPage() {
             category: updateCategory,
             title,
             organization: details.department || sourceName,
-            exam_name: null,
-            state: 'All India',
+            exam_name: updateCategory === 'admission' ? item.discovered_title : null,
+            state: sources.find(source => source.id === item.source_id)?.state || 'All India',
             description,
             notice_date: toISODate(item.discovered_at),
             event_date: toISODate(details.examination_date),
@@ -753,24 +756,22 @@ export default function DiscoveredGovernmentJobsPage() {
               EDUAXIS INDIA / ADMIN
             </div>
 
-            <h1>Discovered Notices</h1>
+            <h1>Discovered Official Notices</h1>
           </div>
 
-          <a
-  className="admin-logout"
-  href="/admin/career-updates"
->
-  Back to Jobs & Career Updates
-</a>
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+            <a className="admin-logout" href="/admin/government-jobs/sources">Manage Official Sources</a>
+            <a className="admin-logout" href="/admin/government-jobs">Back to Government Jobs</a>
+          </div>
         </header>
 
         <div style={{ padding: '25px 0' }}>
           <h2>Automatic Notice Discovery</h2>
 
           <p style={{ color: '#647b91', lineHeight: 1.7 }}>
-            Review government job vacancies, recruitment notices, admit cards,
-            results, answer keys, syllabi and other career updates collected
-            from official websites. Verify every notice before publishing.
+            Review government vacancies, school and higher-education entrance exams,
+            admissions, recruitment notices, admit cards, results, answer keys and syllabi
+            collected from official portals. Verify every notice before publishing.
           </p>
 
           {message && (
@@ -828,7 +829,7 @@ export default function DiscoveredGovernmentJobsPage() {
                   <div><b>Source:</b> {item.source}</div>
                   <div><b>Pages checked:</b> {item.pages_checked}</div>
                   <div><b>Candidate links:</b> {item.found}</div>
-                  <div><b>PDFs read:</b> {item.pdfs_read}</div>
+                  <div><b>PDFs queued:</b> {item.pdfs_queued}</div>
                   {item.error && (
                     <div style={{ color: '#bd2525' }}>
                       <b>Source error:</b> {item.error}
@@ -964,7 +965,7 @@ export default function DiscoveredGovernmentJobsPage() {
             >
               {collecting
                 ? 'Collecting Notices...'
-                : 'Run Collection & Refresh'}
+                : 'Scan All Official Sources'}
             </button>
           </div>
 
