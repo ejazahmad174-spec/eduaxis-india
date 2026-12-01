@@ -1032,9 +1032,59 @@ export default function DiscoveredGovernmentJobsPage() {
                   <a href={source.source_url} target="_blank" rel="noreferrer" style={{ display: 'inline-block', marginTop: 8, color: '#175f9c', fontSize: 11, fontWeight: 700 }}>
                     Open official source
                   </a>
+                  <div style={{ display: 'flex', gap: 7, flexWrap: 'wrap', marginTop: 10 }}>
+                    <button type="button" disabled={sourceBusyId !== null} onClick={() => editSource(source)} style={{ padding: '6px 9px', border: '1px solid #dce5ec', borderRadius: 6, background: '#fff', color: '#174a7c', fontWeight: 700, fontSize: 11 }}>Edit Source</button>
+                    <button type="button" disabled={sourceBusyId !== null} onClick={() => toggleSource(source)} style={{ padding: '6px 9px', border: 0, borderRadius: 6, background: source.is_active ? '#fff0f0' : '#e5f8ef', color: source.is_active ? '#a52626' : '#087443', fontWeight: 700, fontSize: 11 }}>{sourceBusyId === source.id ? 'Saving…' : source.is_active ? 'Pause Source' : 'Activate Source'}</button>
+                  </div>
                 </article>
               ))}
             </div>
+          </section>
+
+          <section style={{ background: '#fff', border: '1px solid #dce5ec', borderRadius: 10, padding: 16, margin: '20px 0' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+              <div>
+                <h3 style={{ margin: 0 }}>Manage Official Sources</h3>
+                <p style={{ margin: '5px 0 0', color: '#647b91', fontSize: 12 }}>Add, edit, or pause source websites. Pausing stops future scans and keeps existing discoveries.</p>
+              </div>
+              <button type="button" onClick={() => { setEditingSourceId(null); setSourceForm(emptySourceForm); setSourceFormOpen(value => !value); setErrorMessage(''); }} style={{ padding: '9px 13px', border: 0, borderRadius: 7, background: '#102d49', color: '#fff', fontWeight: 700 }}>
+                {sourceFormOpen && !editingSourceId ? 'Close Source Form' : 'Add Official Source'}
+              </button>
+            </div>
+            {sourceFormOpen && (
+              <form onSubmit={saveSource} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(210px,1fr))', gap: 10, marginTop: 14, padding: 14, background: '#f5f8fb', borderRadius: 8 }}>
+                <label style={{ display: 'grid', gap: 5, fontSize: 12, fontWeight: 700, color: '#17324d' }}>Source Name
+                  <input required value={sourceForm.source_name} onChange={event => setSourceForm(form => ({ ...form, source_name: event.target.value }))} placeholder="e.g. BPSC Official Notices" style={{ padding: 10, border: '1px solid #dce5ec', borderRadius: 6 }} />
+                </label>
+                <label style={{ display: 'grid', gap: 5, fontSize: 12, fontWeight: 700, color: '#17324d' }}>Organisation
+                  <input required value={sourceForm.organization} onChange={event => setSourceForm(form => ({ ...form, organization: event.target.value }))} placeholder="Official department / board" style={{ padding: 10, border: '1px solid #dce5ec', borderRadius: 6 }} />
+                </label>
+                <label style={{ display: 'grid', gap: 5, fontSize: 12, fontWeight: 700, color: '#17324d' }}>Official HTTPS URL
+                  <input required type="url" value={sourceForm.source_url} onChange={event => setSourceForm(form => ({ ...form, source_url: event.target.value }))} placeholder="https://official.gov.in/notices" style={{ padding: 10, border: '1px solid #dce5ec', borderRadius: 6 }} />
+                </label>
+                <label style={{ display: 'grid', gap: 5, fontSize: 12, fontWeight: 700, color: '#17324d' }}>Source Type
+                  <select value={sourceForm.source_type} onChange={event => setSourceForm(form => ({ ...form, source_type: event.target.value as SourceForm['source_type'] }))} style={{ padding: 10, border: '1px solid #dce5ec', borderRadius: 6 }}>
+                    <option value="website">Website</option><option value="rss">RSS</option><option value="api">API</option><option value="sitemap">Sitemap</option>
+                  </select>
+                </label>
+                <label style={{ display: 'grid', gap: 5, fontSize: 12, fontWeight: 700, color: '#17324d' }}>Default Category
+                  <select value={sourceForm.default_notice_category} onChange={event => setSourceForm(form => ({ ...form, default_notice_category: event.target.value as NoticeCategory }))} style={{ padding: 10, border: '1px solid #dce5ec', borderRadius: 6 }}>
+                    {categoryFilters.filter(option => option.value !== 'all').map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+                  </select>
+                </label>
+                <label style={{ display: 'grid', gap: 5, fontSize: 12, fontWeight: 700, color: '#17324d' }}>State / Region
+                  <input value={sourceForm.state} onChange={event => setSourceForm(form => ({ ...form, state: event.target.value }))} placeholder="All India / Bihar" style={{ padding: 10, border: '1px solid #dce5ec', borderRadius: 6 }} />
+                </label>
+                <label style={{ display: 'grid', gap: 5, fontSize: 12, fontWeight: 700, color: '#17324d' }}>Check Interval (minutes; min 30)
+                  <input required type="number" min="30" max="43200" step="1" value={sourceForm.check_interval_minutes} onChange={event => setSourceForm(form => ({ ...form, check_interval_minutes: event.target.value }))} style={{ padding: 10, border: '1px solid #dce5ec', borderRadius: 6 }} />
+                </label>
+                <div style={{ display: 'flex', alignItems: 'end', gap: 8 }}>
+                  <button type="submit" disabled={sourceBusyId !== null} style={{ padding: '10px 14px', border: 0, borderRadius: 7, background: '#087443', color: '#fff', fontWeight: 700 }}>{sourceBusyId ? 'Saving…' : editingSourceId ? 'Save Source Changes' : 'Add Source'}</button>
+                  <button type="button" onClick={() => { setSourceFormOpen(false); setEditingSourceId(null); setSourceForm(emptySourceForm); }} style={{ padding: '10px 14px', border: '1px solid #dce5ec', borderRadius: 7, background: '#fff', color: '#17324d', fontWeight: 700 }}>Cancel</button>
+                </div>
+                <p style={{ gridColumn: '1 / -1', margin: 0, color: '#647b91', fontSize: 12 }}>Only approved official domains can be fetched by the collector. If a newly added domain is not approved, collection will safely report it as blocked; do not bypass domain validation.</p>
+              </form>
+            )}
           </section>
 
           <h3 style={{ marginTop: 25 }}>
@@ -1602,6 +1652,17 @@ export default function DiscoveredGovernmentJobsPage() {
                               : 'Create Draft Record'}
                           </button>
                         )}
+
+                      {item.status !== 'imported' && item.status !== 'processing' && !item.imported_job_id && !item.imported_update_id && (
+                        <button
+                          type="button"
+                          disabled={busyId !== null || collecting}
+                          onClick={() => removeCandidate(item)}
+                          style={{ padding: '9px 13px', border: '1px solid #f0caca', borderRadius: 7, background: '#fff', color: '#a52626', fontWeight: 700, cursor: 'pointer' }}
+                        >
+                          Remove Candidate
+                        </button>
+                      )}
 
                       {item.status === 'error' && (
                         <button
