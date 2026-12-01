@@ -53,6 +53,14 @@ type Discovery = {
 type JobSource = {
   id: string;
   source_name: string;
+  source_url: string;
+  state: string | null;
+  default_notice_category: NoticeCategory;
+  is_active: boolean;
+  check_interval_minutes: number;
+  last_checked_at: string | null;
+  last_success_at: string | null;
+  last_error: string | null;
 };
 
 const statusFilters = [
@@ -150,7 +158,8 @@ export default function DiscoveredGovernmentJobsPage() {
 
       client
         .from('government_job_sources')
-        .select('id,source_name'),
+        .select('id,source_name,source_url,state,default_notice_category,is_active,check_interval_minutes,last_checked_at,last_success_at,last_error')
+        .order('source_name'),
     ]);
 
     if (discoveriesResult.error) {
