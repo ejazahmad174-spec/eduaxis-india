@@ -208,6 +208,7 @@ function findRecruitmentLinks(
         "olympiads.hbcse.tifr.res.in": ["iapt.org.in", "jso.indapt.org.in"],
         "iapt.org.in": ["olympiads.hbcse.tifr.res.in", "jso.indapt.org.in"],
         "biharcetbed-brabu.in": ["d16rxdsdysn1nu.cloudfront.net"],
+        "icai.org": ["resource.cdn.icai.org"],
       };
       const isTrustedRelatedHost =
         trustedRelatedHosts[sourceHost]?.includes(targetHost) ?? false;
@@ -241,7 +242,7 @@ function findRecruitmentLinks(
 async function fetchPage(url: string): Promise<string> {
   const response = await fetchOfficialUrl(url, {
     maxBytes: 2_000_000,
-    timeoutMs: 8_000,
+    timeoutMs: 12_000,
     accept: "text/html,application/xhtml+xml",
     userAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 EduAxisIndiaJobCollector/4.1",
   });
@@ -615,7 +616,7 @@ export async function GET(request: Request) {
         .eq("id", source.id);
       if (updateError) throw new Error(updateError.message);
 
-      return { source: source.source_name, pages_checked: pagesChecked, found: links.length, pdfs_read: 0 };
+      return { source_id: source.id, source: source.source_name, pages_checked: pagesChecked, found: links.length, pdfs_read: 0 };
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unknown error";
       const checkedAt = new Date().toISOString();
@@ -624,7 +625,7 @@ export async function GET(request: Request) {
         .from("government_job_sources")
         .update({ last_checked_at: checkedAt, last_error: message.slice(0, 1000), updated_at: checkedAt })
         .eq("id", source.id);
-      return { source: source.source_name, pages_checked: 0, found: 0, pdfs_read: 0, error: message };
+      return { source_id: source.id, source: source.source_name, pages_checked: 0, found: 0, pdfs_read: 0, error: message };
     }
   });
 

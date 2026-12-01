@@ -44,6 +44,7 @@ const ALLOWED_ROOT_DOMAINS = [
   "mba.com",
   "nationallawuniversitydelhi.in",
   "bitsadmission.com",
+  "admissions.bits-pilani.ac.in",
   "iimcat.ac.in",
   "consortiumofnlus.ac.in",
   "gate2027.iitm.ac.in",

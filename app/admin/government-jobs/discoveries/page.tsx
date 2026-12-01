@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import '../../admin.css';
@@ -53,6 +53,8 @@ type Discovery = {
 type JobSource = {
   id: string;
   source_name: string;
+  organization: string;
+  source_type: 'website' | 'rss' | 'api' | 'sitemap';
   source_url: string;
   state: string | null;
   default_notice_category: NoticeCategory;
@@ -61,6 +63,26 @@ type JobSource = {
   last_checked_at: string | null;
   last_success_at: string | null;
   last_error: string | null;
+};
+
+type SourceForm = {
+  source_name: string;
+  organization: string;
+  source_url: string;
+  source_type: 'website' | 'rss' | 'api' | 'sitemap';
+  state: string;
+  default_notice_category: NoticeCategory;
+  check_interval_minutes: string;
+};
+
+const emptySourceForm: SourceForm = {
+  source_name: '',
+  organization: '',
+  source_url: '',
+  source_type: 'website',
+  state: 'All India',
+  default_notice_category: 'recruitment_notice',
+  check_interval_minutes: '1440',
 };
 
 const statusFilters = [
@@ -136,7 +158,11 @@ export default function DiscoveredGovernmentJobsPage() {
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [message, setMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
-  const [collectionResults, setCollectionResults] = useState<Array<{ source: string; pages_checked: number; found: number; pdfs_read: number; error?: string }>>([]);
+  const [collectionResults, setCollectionResults] = useState<Array<{ source_id?: string; source: string; pages_checked: number; found: number; pdfs_read: number; error?: string }>>([]);
+  const [sourceFormOpen, setSourceFormOpen] = useState(false);
+  const [editingSourceId, setEditingSourceId] = useState<string | null>(null);
+  const [sourceForm, setSourceForm] = useState<SourceForm>(emptySourceForm);
+  const [sourceBusyId, setSourceBusyId] = useState<string | null>(null);
 
   // Load existing discoveries and source names.
   const loadDiscoveries = useCallback(async () => {
@@ -158,7 +184,7 @@ export default function DiscoveredGovernmentJobsPage() {
 
       client
         .from('government_job_sources')
-        .select('id,source_name,source_url,state,default_notice_category,is_active,check_interval_minutes,last_checked_at,last_success_at,last_error')
+        .select('id,source_name,organization,source_type,source_url,state,default_notice_category,is_active,check_interval_minutes,last_checked_at,last_success_at,last_error')
         .order('source_name'),
     ]);
 
@@ -224,16 +250,12 @@ export default function DiscoveredGovernmentJobsPage() {
       await loadDiscoveries();
       setCollectionResults(Array.isArray(result.results) ? result.results : []);
 
+      const failedSources = Array.isArray(result.results)
+        ? result.results.filter((source: { error?: string }) => Boolean(source.error)).length
+        : 0;
+      const successfulSources = Math.max(0, Number(result.sources_checked ?? 0) - failedSources);
       setMessage(
-        `Collection completed successfully. Sources checked: ${
-          result.sources_checked ?? 0
-        }. Candidate links found: ${
-          result.candidate_links_found ?? 0
-        }. PDFs processed: ${
-          result.pdfs_processed ?? 0
-        }. PDFs successfully read: ${
-          result.pdfs_successfully_read ?? 0
-        }.`
+        `Collection finished. ${successfulSources} sources succeeded${failedSources ? `; ${failedSources} source(s) need attention` : ''}. Candidate links: ${result.candidate_links_found ?? 0}. PDFs processed: ${result.pdfs_processed ?? 0}; successfully read: ${result.pdfs_successfully_read ?? 0}.`
       );
     } catch (error) {
       setErrorMessage(
@@ -461,15 +483,6 @@ export default function DiscoveredGovernmentJobsPage() {
         /\b(cancelled|canceled|cancellation|corrigendum|withdrawn|postponed|rescheduled|extension|revised)\b/i.test(
           searchableText
         );
-      const isAdmitCard =
-        /\b(admit card|hall ticket|call letter)\b/i.test(searchableText);
-      const isResult =
-        /\b(result|answer key|merit list|score card|scorecard)\b/i.test(
-          searchableText
-        );
-      const isSyllabus = /\b(syllabus|exam pattern)\b/i.test(searchableText);
-      const isAdmission = item.notice_category === 'admission' ||
-        /admission|entrance|counselling|counseling|seat allotment|prospectus|scholarship|olympiad|nmms|deled|b\.ed|cet-bed|dcece|itic|aissee|jnvst|rimc|rms cet/i.test(searchableText);
       const isVacancy =
         item.notice_category === 'government_job' && !isCancellation;
 
@@ -593,27 +606,14 @@ export default function DiscoveredGovernmentJobsPage() {
           'Draft government job created with extracted information. Verify all details before publishing.'
         );
       } else {
-        let updateCategory:
-          | 'recruitment_notice'
-          | 'admit_card'
-          | 'result_answer_key'
-          | 'syllabus'
-          | 'admission'
-          | 'other_update' = 'other_update';
-
-        if (isCancellation) {
-          updateCategory = 'recruitment_notice';
-        } else if (isAdmitCard || item.notice_category === 'admit_card') {
-          updateCategory = 'admit_card';
-        } else if (isResult || item.notice_category === 'result_answer_key') {
-          updateCategory = 'result_answer_key';
-        } else if (isSyllabus || item.notice_category === 'syllabus') {
-          updateCategory = 'syllabus';
-        } else if (isAdmission) {
-          updateCategory = 'admission';
-        } else if (item.notice_category === 'recruitment_notice') {
-          updateCategory = 'recruitment_notice';
-        }
+        // Respect the administrator's selected seven-category destination.
+        // The jobs category in career_updates is the database equivalent of
+        // Government Jobs; other categories retain their exact selection.
+        const updateCategory = isCancellation
+          ? 'recruitment_notice'
+          : item.notice_category === 'government_job'
+            ? 'jobs'
+            : item.notice_category;
 
         const extractedInformation = [
           details.department ? `Department: ${details.department}` : null,
@@ -647,7 +647,7 @@ export default function DiscoveredGovernmentJobsPage() {
             category: updateCategory,
             title,
             organization: details.department || sourceName,
-            exam_name: isAdmission ? sourceName : null,
+            exam_name: item.notice_category === 'admission' ? sourceName : null,
             state: sources.find((source) => source.id === item.source_id)?.state || 'All India',
             description,
             notice_date: toISODate(item.discovered_at),
@@ -700,6 +700,128 @@ export default function DiscoveredGovernmentJobsPage() {
     } finally {
       setBusyId(null);
     }
+  }
+
+  async function saveSource(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const client = supabase;
+    if (!client) return;
+
+    const name = sourceForm.source_name.trim();
+    const organization = sourceForm.organization.trim();
+    const sourceUrl = sourceForm.source_url.trim();
+    const interval = Number(sourceForm.check_interval_minutes);
+
+    if (!name || !organization) {
+      setErrorMessage('Source name and organisation are required.');
+      return;
+    }
+    if (!Number.isInteger(interval) || interval < 30 || interval > 43200) {
+      setErrorMessage('Check interval must be between 30 and 43,200 minutes.');
+      return;
+    }
+
+    let parsedUrl: URL;
+    try {
+      parsedUrl = new URL(sourceUrl);
+    } catch {
+      setErrorMessage('Enter a valid official source URL.');
+      return;
+    }
+    if (parsedUrl.protocol !== 'https:' || parsedUrl.username || parsedUrl.password) {
+      setErrorMessage('Only secure HTTPS URLs without embedded credentials are allowed.');
+      return;
+    }
+
+    setSourceBusyId(editingSourceId || 'new');
+    setErrorMessage('');
+    setMessage('');
+    try {
+      const payload = {
+        source_name: name,
+        organization,
+        source_url: parsedUrl.toString(),
+        source_type: sourceForm.source_type,
+        state: sourceForm.state.trim() || 'All India',
+        default_notice_category: sourceForm.default_notice_category,
+        check_interval_minutes: interval,
+        updated_at: new Date().toISOString(),
+      };
+      const result = editingSourceId
+        ? await client.from('government_job_sources').update(payload).eq('id', editingSourceId)
+        : await client.from('government_job_sources').insert({ ...payload, is_active: true });
+      if (result.error) throw new Error(result.error.message);
+
+      setMessage(editingSourceId ? 'Official source updated. New scans will use the updated settings.' : 'Official source added. It will be checked during the next collection.');
+      setSourceForm(emptySourceForm);
+      setEditingSourceId(null);
+      setSourceFormOpen(false);
+      await loadDiscoveries();
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : 'Could not save source.');
+    } finally {
+      setSourceBusyId(null);
+    }
+  }
+
+  function editSource(source: JobSource) {
+    setEditingSourceId(source.id);
+    setSourceForm({
+      source_name: source.source_name,
+      organization: source.organization,
+      source_url: source.source_url,
+      source_type: source.source_type,
+      state: source.state || 'All India',
+      default_notice_category: source.default_notice_category,
+      check_interval_minutes: String(source.check_interval_minutes),
+    });
+    setSourceFormOpen(true);
+    document.getElementById('source-management')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setErrorMessage('');
+    setMessage('');
+  }
+
+  async function toggleSource(source: JobSource) {
+    const client = supabase;
+    if (!client) return;
+    setSourceBusyId(source.id);
+    setErrorMessage('');
+    setMessage('');
+    const { error } = await client
+      .from('government_job_sources')
+      .update({ is_active: !source.is_active, updated_at: new Date().toISOString() })
+      .eq('id', source.id);
+    if (error) {
+      setErrorMessage('Could not update source status: ' + error.message);
+    } else {
+      setMessage(source.is_active ? 'Source removed from future scans. Existing discovered notices are preserved.' : 'Source restored for future collection.');
+      await loadDiscoveries();
+    }
+    setSourceBusyId(null);
+  }
+
+  async function removeCandidate(item: Discovery) {
+    const client = supabase;
+    if (!client || item.status === 'processing' || item.imported_job_id || item.imported_update_id) return;
+    if (!window.confirm('Remove this unimported candidate from the active queue? It will be retained in Ignored history.')) return;
+    setBusyId(item.id);
+    setErrorMessage('');
+    setMessage('');
+    const { error } = await client
+      .from('government_job_discoveries')
+      .update({
+        status: 'ignored',
+        processed_at: new Date().toISOString(),
+        error_message: null,
+      })
+      .eq('id', item.id);
+    if (error) {
+      setErrorMessage('Could not remove candidate from the queue: ' + error.message);
+    } else {
+      setMessage('Candidate removed from the active queue and retained in Ignored history.');
+      await loadDiscoveries();
+    }
+    setBusyId(null);
   }
 
   // Change the category of a discovered notice.
@@ -843,7 +965,7 @@ export default function DiscoveredGovernmentJobsPage() {
                     lineHeight: 1.6,
                   }}
                 >
-                  <div><b>Source:</b> {item.source}</div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}><span><b>Source:</b> {item.source}</span>{item.source_id && sources.some(source => source.id === item.source_id) && <button type="button" onClick={() => editSource(sources.find(source => source.id === item.source_id)!)} style={{ padding: '5px 8px', border: '1px solid #dce5ec', borderRadius: 6, background: '#fff', color: '#174a7c', fontSize: 11, fontWeight: 700 }}>Edit Source</button>}</div>
                   <div><b>Pages checked:</b> {item.pages_checked}</div>
                   <div><b>Candidate links:</b> {item.found}</div>
                   <div><b>PDFs read:</b> {item.pdfs_read}</div>
@@ -896,7 +1018,7 @@ export default function DiscoveredGovernmentJobsPage() {
                     </span>
                   </div>
                   <div style={{ fontSize: 11, color: '#647b91', marginTop: 6, textTransform: 'capitalize' }}>
-                    {source.default_notice_category.replace(/_/g, ' ')} · every {source.check_interval_minutes} min
+                    {categoryLabels[source.default_notice_category]} · every {source.check_interval_minutes} min
                   </div>
                   <div style={{ fontSize: 11, color: '#647b91', marginTop: 5 }}>
                     Last checked: {formatDate(source.last_checked_at)}
@@ -909,9 +1031,59 @@ export default function DiscoveredGovernmentJobsPage() {
                   <a href={source.source_url} target="_blank" rel="noreferrer" style={{ display: 'inline-block', marginTop: 8, color: '#175f9c', fontSize: 11, fontWeight: 700 }}>
                     Open official source
                   </a>
+                  <div style={{ display: 'flex', gap: 7, flexWrap: 'wrap', marginTop: 10 }}>
+                    <button type="button" disabled={sourceBusyId !== null} onClick={() => editSource(source)} style={{ padding: '6px 9px', border: '1px solid #dce5ec', borderRadius: 6, background: '#fff', color: '#174a7c', fontWeight: 700, fontSize: 11 }}>Edit Source</button>
+                    <button type="button" disabled={sourceBusyId !== null} onClick={() => toggleSource(source)} style={{ padding: '6px 9px', border: 0, borderRadius: 6, background: source.is_active ? '#fff0f0' : '#e5f8ef', color: source.is_active ? '#a52626' : '#087443', fontWeight: 700, fontSize: 11 }}>{sourceBusyId === source.id ? 'Saving…' : source.is_active ? 'Remove from Scanning' : 'Restore Scanning'}</button>
+                  </div>
                 </article>
               ))}
             </div>
+          </section>
+
+          <section id="source-management" style={{ background: '#fff', border: '1px solid #dce5ec', borderRadius: 10, padding: 16, margin: '20px 0' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+              <div>
+                <h3 style={{ margin: 0 }}>Manage Official Sources</h3>
+                <p style={{ margin: '5px 0 0', color: '#647b91', fontSize: 12 }}>Add, edit, or pause source websites. Pausing stops future scans and keeps existing discoveries.</p>
+              </div>
+              <button type="button" onClick={() => { setEditingSourceId(null); setSourceForm(emptySourceForm); setSourceFormOpen(value => !value); setErrorMessage(''); }} style={{ padding: '9px 13px', border: 0, borderRadius: 7, background: '#102d49', color: '#fff', fontWeight: 700 }}>
+                {sourceFormOpen && !editingSourceId ? 'Close Source Form' : 'Add Official Source'}
+              </button>
+            </div>
+            {sourceFormOpen && (
+              <form onSubmit={saveSource} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(210px,1fr))', gap: 10, marginTop: 14, padding: 14, background: '#f5f8fb', borderRadius: 8 }}>
+                <label style={{ display: 'grid', gap: 5, fontSize: 12, fontWeight: 700, color: '#17324d' }}>Source Name
+                  <input required value={sourceForm.source_name} onChange={event => setSourceForm(form => ({ ...form, source_name: event.target.value }))} placeholder="e.g. BPSC Official Notices" style={{ padding: 10, border: '1px solid #dce5ec', borderRadius: 6 }} />
+                </label>
+                <label style={{ display: 'grid', gap: 5, fontSize: 12, fontWeight: 700, color: '#17324d' }}>Organisation
+                  <input required value={sourceForm.organization} onChange={event => setSourceForm(form => ({ ...form, organization: event.target.value }))} placeholder="Official department / board" style={{ padding: 10, border: '1px solid #dce5ec', borderRadius: 6 }} />
+                </label>
+                <label style={{ display: 'grid', gap: 5, fontSize: 12, fontWeight: 700, color: '#17324d' }}>Official HTTPS URL
+                  <input required type="url" value={sourceForm.source_url} onChange={event => setSourceForm(form => ({ ...form, source_url: event.target.value }))} placeholder="https://official.gov.in/notices" style={{ padding: 10, border: '1px solid #dce5ec', borderRadius: 6 }} />
+                </label>
+                <label style={{ display: 'grid', gap: 5, fontSize: 12, fontWeight: 700, color: '#17324d' }}>Source Type
+                  <select value="website" disabled style={{ padding: 10, border: '1px solid #dce5ec', borderRadius: 6, background: '#f1f6fa' }}>
+                    <option value="website">Official website (HTML)</option>
+                  </select>
+                </label>
+                <label style={{ display: 'grid', gap: 5, fontSize: 12, fontWeight: 700, color: '#17324d' }}>Default Category
+                  <select value={sourceForm.default_notice_category} onChange={event => setSourceForm(form => ({ ...form, default_notice_category: event.target.value as NoticeCategory }))} style={{ padding: 10, border: '1px solid #dce5ec', borderRadius: 6 }}>
+                    {categoryFilters.filter(option => option.value !== 'all').map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+                  </select>
+                </label>
+                <label style={{ display: 'grid', gap: 5, fontSize: 12, fontWeight: 700, color: '#17324d' }}>State / Region
+                  <input value={sourceForm.state} onChange={event => setSourceForm(form => ({ ...form, state: event.target.value }))} placeholder="All India / Bihar" style={{ padding: 10, border: '1px solid #dce5ec', borderRadius: 6 }} />
+                </label>
+                <label style={{ display: 'grid', gap: 5, fontSize: 12, fontWeight: 700, color: '#17324d' }}>Check Interval (minutes; min 30)
+                  <input required type="number" min="30" max="43200" step="1" value={sourceForm.check_interval_minutes} onChange={event => setSourceForm(form => ({ ...form, check_interval_minutes: event.target.value }))} style={{ padding: 10, border: '1px solid #dce5ec', borderRadius: 6 }} />
+                </label>
+                <div style={{ display: 'flex', alignItems: 'end', gap: 8 }}>
+                  <button type="submit" disabled={sourceBusyId !== null} style={{ padding: '10px 14px', border: 0, borderRadius: 7, background: '#087443', color: '#fff', fontWeight: 700 }}>{sourceBusyId ? 'Saving…' : editingSourceId ? 'Save Source Changes' : 'Add Source'}</button>
+                  <button type="button" onClick={() => { setSourceFormOpen(false); setEditingSourceId(null); setSourceForm(emptySourceForm); }} style={{ padding: '10px 14px', border: '1px solid #dce5ec', borderRadius: 7, background: '#fff', color: '#17324d', fontWeight: 700 }}>Cancel</button>
+                </div>
+                <p style={{ gridColumn: '1 / -1', margin: 0, color: '#647b91', fontSize: 12 }}>Only approved official domains can be fetched by the collector. If a newly added domain is not approved, collection will safely report it as blocked; do not bypass domain validation.</p>
+              </form>
+            )}
           </section>
 
           <h3 style={{ marginTop: 25 }}>
@@ -1347,7 +1519,7 @@ export default function DiscoveredGovernmentJobsPage() {
                       <select
                         id={`category-${item.id}`}
                         value={category}
-                        disabled={busyId !== null || collecting}
+                        disabled={busyId !== null || collecting || item.status === 'imported'}
                         onChange={event =>
                           updateCategory(
                             item,
@@ -1479,6 +1651,17 @@ export default function DiscoveredGovernmentJobsPage() {
                               : 'Create Draft Record'}
                           </button>
                         )}
+
+                      {item.status !== 'imported' && item.status !== 'processing' && !item.imported_job_id && !item.imported_update_id && (
+                        <button
+                          type="button"
+                          disabled={busyId !== null || collecting}
+                          onClick={() => removeCandidate(item)}
+                          style={{ padding: '9px 13px', border: '1px solid #f0caca', borderRadius: 7, background: '#fff', color: '#a52626', fontWeight: 700, cursor: 'pointer' }}
+                        >
+                          Remove from Queue
+                        </button>
+                      )}
 
                       {item.status === 'error' && (
                         <button
