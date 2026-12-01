@@ -114,8 +114,15 @@ function classifyNotice(
     return "recruitment_notice";
   }
 
+  // A source registered as an admission authority stays in the admission
+  // stream unless the discovered item is a result/admit-card/syllabus notice
+  // already classified above. Generic "apply online" wording is not a job.
+  if (defaultNoticeCategory === "admission") {
+    return "admission";
+  }
+
   if (
-    /\b(vacanc(?:y|ies)|posts? of|recruitment for|recruitment to|apply online|application invited for|applications invited for|advertisement for the posts)\b/i.test(text)
+    /\b(vacanc(?:y|ies)|posts? of|recruitment for|recruitment to|application invited for|applications invited for|advertisement for the posts)\b/i.test(text)
   ) {
     return "government_job";
   }
@@ -147,7 +154,7 @@ function findRecruitmentLinks(
   const baseUrl = new URL(pageUrl);
 
   const keywords =
-    /recruitment|notification|advertisement|vacanc|career|apply online|application|employment|job opening|job notice|public notice|latest notice|examination notice|selection|invitation of applications|admit card|answer key|result|certificate|eligibility|marksheet|admission|entrance|counselling|counseling|seat allotment|prospectus|scholarship|olympiad|nmms|deled|b\.ed|cet-bed|dcece|itic(?:at)?|aissee|jnvst|rimc|rms cet|class vi|class ix|class 6|class 9|भर्ती|नियुक्ति|विज्ञापन|रिक्ति|आवेदन|परीक्षा|परिणाम|प्रमाणपत्र|प्रवेश|छात्रवृत्ति/i;
+    /recruitment|notification|advertisement|vacanc|career|apply online|application|employment|job opening|job notice|public notice|latest notice|examination notice|selection|invitation of applications|admit card|answer key|result|certificate|eligibility|marksheet|admission|entrance|counselling|counseling|seat allotment|prospectus|scholarship|olympiad|nmms|deled|b\.ed|cet-bed|dcece|itic(?:at)?|aissee|jnvst|rimc|rms cet|class vi|class ix|class 6|class 9|jee|neet|cuet|ug c net|ugc net|csir net|gate|iit jam|jest|clat|ailet|cat|xat|snap|nmat|mat|atma|ipmat|niftee|nift|nid dat|nata|uceed|viteee|wbjee|maharashtra cet|kcet|nchm jee|icar|gpat|ini-cet|bhu|cret|bh u ret|भर्ती|नियुक्ति|विज्ञापन|रिक्ति|आवेदन|परीक्षा|परिणाम|प्रमाणपत्र|प्रवेश|छात्रवृत्ति/i;
 
   const excludeKeywords =
     /tender|quotation|procurement|purchase|supply of|auction/i;
@@ -542,7 +549,7 @@ export async function GET(request: Request) {
     });
   }
 
-  const results = await mapWithConcurrency(dueSources, 16, async (source) => {
+  const results = await mapWithConcurrency(dueSources, 20, async (source) => {
     try {
       const targetPages = getTargetPages(source.source_url);
       const allLinks = new Map<string, JobLink>();
