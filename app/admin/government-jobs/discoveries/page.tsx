@@ -776,6 +776,7 @@ export default function DiscoveredGovernmentJobsPage() {
       check_interval_minutes: String(source.check_interval_minutes),
     });
     setSourceFormOpen(true);
+    document.getElementById('source-management')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     setErrorMessage('');
     setMessage('');
   }
@@ -793,7 +794,7 @@ export default function DiscoveredGovernmentJobsPage() {
     if (error) {
       setErrorMessage('Could not update source status: ' + error.message);
     } else {
-      setMessage(source.is_active ? 'Source paused. Existing discovered notices are preserved.' : 'Source activated for future collection.');
+      setMessage(source.is_active ? 'Source removed from future scans. Existing discovered notices are preserved.' : 'Source restored for future collection.');
       await loadDiscoveries();
     }
     setSourceBusyId(null);
@@ -1017,7 +1018,7 @@ export default function DiscoveredGovernmentJobsPage() {
                     </span>
                   </div>
                   <div style={{ fontSize: 11, color: '#647b91', marginTop: 6, textTransform: 'capitalize' }}>
-                    {source.default_notice_category.replace(/_/g, ' ')} · every {source.check_interval_minutes} min
+                    {categoryLabels[source.default_notice_category]} · every {source.check_interval_minutes} min
                   </div>
                   <div style={{ fontSize: 11, color: '#647b91', marginTop: 5 }}>
                     Last checked: {formatDate(source.last_checked_at)}
@@ -1032,7 +1033,7 @@ export default function DiscoveredGovernmentJobsPage() {
                   </a>
                   <div style={{ display: 'flex', gap: 7, flexWrap: 'wrap', marginTop: 10 }}>
                     <button type="button" disabled={sourceBusyId !== null} onClick={() => editSource(source)} style={{ padding: '6px 9px', border: '1px solid #dce5ec', borderRadius: 6, background: '#fff', color: '#174a7c', fontWeight: 700, fontSize: 11 }}>Edit Source</button>
-                    <button type="button" disabled={sourceBusyId !== null} onClick={() => toggleSource(source)} style={{ padding: '6px 9px', border: 0, borderRadius: 6, background: source.is_active ? '#fff0f0' : '#e5f8ef', color: source.is_active ? '#a52626' : '#087443', fontWeight: 700, fontSize: 11 }}>{sourceBusyId === source.id ? 'Saving…' : source.is_active ? 'Pause Source' : 'Activate Source'}</button>
+                    <button type="button" disabled={sourceBusyId !== null} onClick={() => toggleSource(source)} style={{ padding: '6px 9px', border: 0, borderRadius: 6, background: source.is_active ? '#fff0f0' : '#e5f8ef', color: source.is_active ? '#a52626' : '#087443', fontWeight: 700, fontSize: 11 }}>{sourceBusyId === source.id ? 'Saving…' : source.is_active ? 'Remove from Scanning' : 'Restore Scanning'}</button>
                   </div>
                 </article>
               ))}
