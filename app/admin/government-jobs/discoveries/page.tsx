@@ -802,15 +802,22 @@ export default function DiscoveredGovernmentJobsPage() {
   async function removeCandidate(item: Discovery) {
     const client = supabase;
     if (!client || item.status === 'processing' || item.imported_job_id || item.imported_update_id) return;
-    if (!window.confirm('Remove this unimported candidate from the discovery queue? This does not delete any published job or career update.')) return;
+    if (!window.confirm('Remove this unimported candidate from the active queue? It will be retained in Ignored history.')) return;
     setBusyId(item.id);
     setErrorMessage('');
     setMessage('');
-    const { error } = await client.from('government_job_discoveries').delete().eq('id', item.id);
+    const { error } = await client
+      .from('government_job_discoveries')
+      .update({
+        status: 'ignored',
+        processed_at: new Date().toISOString(),
+        error_message: null,
+      })
+      .eq('id', item.id);
     if (error) {
-      setErrorMessage('Could not remove candidate: ' + error.message);
+      setErrorMessage('Could not remove candidate from the queue: ' + error.message);
     } else {
-      setMessage('Candidate removed from the discovery queue.');
+      setMessage('Candidate removed from the active queue and retained in Ignored history.');
       await loadDiscoveries();
     }
     setBusyId(null);
@@ -1511,7 +1518,7 @@ export default function DiscoveredGovernmentJobsPage() {
                       <select
                         id={`category-${item.id}`}
                         value={category}
-                        disabled={busyId !== null || collecting}
+                        disabled={busyId !== null || collecting || item.status === 'imported'}
                         onChange={event =>
                           updateCategory(
                             item,
@@ -1651,7 +1658,7 @@ export default function DiscoveredGovernmentJobsPage() {
                           onClick={() => removeCandidate(item)}
                           style={{ padding: '9px 13px', border: '1px solid #f0caca', borderRadius: 7, background: '#fff', color: '#a52626', fontWeight: 700, cursor: 'pointer' }}
                         >
-                          Remove Candidate
+                          Remove from Queue
                         </button>
                       )}
 
