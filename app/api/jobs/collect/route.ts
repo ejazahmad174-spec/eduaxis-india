@@ -630,10 +630,16 @@ export async function GET(request: Request) {
 
   const candidateLinksFound = results.reduce((total, result) => total + result.found, 0);
   const successfulSources = results.filter((result) => !result.error).length;
+  const failedSources = results.length - successfulSources;
+  const collectionStatus =
+    failedSources === 0 ? "completed" : successfulSources === 0 ? "failed" : "partial";
 
   return NextResponse.json({
-    success: true,
-    message: `Checked ${successfulSources} of ${dueSources.length} due official sources. New candidates await administrator review before publication.`,
+    // "success" means the collection request ran; collection_status reports
+    // whether source retrieval succeeded completely, partially, or not at all.
+    success: failedSources === 0,
+    collection_status: collectionStatus,
+    message: `Checked ${successfulSources} of ${dueSources.length} due official sources. ${failedSources} source(s) failed. New candidates await administrator review before publication.`,
     sources_checked: dueSources.length,
     sources_skipped: (allSources?.length || 0) - dueSources.length,
     candidate_links_found: candidateLinksFound,
