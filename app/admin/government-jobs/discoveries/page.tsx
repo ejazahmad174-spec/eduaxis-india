@@ -497,6 +497,7 @@ export default function DiscoveredGovernmentJobsPage() {
 
   // Import a discovery into the correct destination after checking for duplicates.
   async function createDraftJob(item: Discovery) {
+    let destination = '';
     const client = supabase;
     if (!client) return;
 
@@ -600,7 +601,9 @@ export default function DiscoveredGovernmentJobsPage() {
 
         if (error) throw new Error(error.message);
         setMessage('This government job already exists. Its record has been linked.');
+        destination = `/admin/career-updates?editJob=${existingJob.id}`;
         await loadDiscoveries();
+        router.push(destination);
         return;
       }
 
@@ -631,7 +634,9 @@ export default function DiscoveredGovernmentJobsPage() {
 
         if (error) throw new Error(error.message);
         setMessage('This career update already exists. Its record has been linked.');
+        destination = `/admin/career-updates?editUpdate=${existingUpdate.id}`;
         await loadDiscoveries();
+        router.push(destination);
         return;
       }
 
@@ -643,6 +648,8 @@ export default function DiscoveredGovernmentJobsPage() {
             organization: details.department || sourceName,
             post_name: details.job_title_candidates?.[0] || title,
             vacancies: toVacancyNumber(details.vacancies),
+            state: sources.find(source => source.id === item.source_id)?.state || 'All India',
+            job_category: 'Other Government Jobs',
             qualification: details.qualification || null,
             age_limit: details.age_limit || null,
             application_fee: details.application_fee || null,
@@ -691,8 +698,9 @@ export default function DiscoveredGovernmentJobsPage() {
         }
 
         setMessage(
-          'Draft government job created with extracted information. Verify all details before publishing.'
+          'Draft government job created. Review the complete form, fill missing details, then publish.'
         );
+        destination = `/admin/career-updates?editJob=${newJob.id}`;
       } else {
         let updateCategory:
           | 'recruitment_notice'
@@ -751,6 +759,19 @@ export default function DiscoveredGovernmentJobsPage() {
             exam_name: isAdmission ? sourceName : null,
             state: sources.find((source) => source.id === item.source_id)?.state || 'All India',
             description,
+            post_details: details.job_title_candidates?.join(', ') || title,
+            vacancy_details: details.vacancies || null,
+            age_limit_details: details.age_limit || null,
+            educational_qualification: details.qualification || null,
+            eligibility_details: details.qualification || null,
+            application_fee: details.application_fee || null,
+            application_start_date: toISODate(details.application_start_date),
+            important_dates: [
+              details.application_start_date ? `Application Start: ${details.application_start_date}` : null,
+              details.last_date ? `Last Date: ${details.last_date}` : null,
+              details.examination_date ? `Examination Date: ${details.examination_date}` : null,
+            ].filter(Boolean).join(' | ') || null,
+            apply_url: details.apply_url || null,
             notice_date: toISODate(item.discovered_at),
             event_date: toISODate(details.examination_date),
             last_date: toISODate(details.last_date),
@@ -787,11 +808,13 @@ export default function DiscoveredGovernmentJobsPage() {
         }
 
         setMessage(
-          'Draft career update created with extracted information. Verify its category and details before publishing.'
+          'Draft created in the Universal Career Form. Verify the extracted fields and publish when ready.'
         );
+        destination = `/admin/career-updates?editUpdate=${newUpdate.id}`;
       }
 
       await loadDiscoveries();
+      if (destination) router.push(destination);
     } catch (error) {
       setErrorMessage(
         error instanceof Error
@@ -1591,9 +1614,30 @@ export default function DiscoveredGovernmentJobsPage() {
                           >
                             {busyId === item.id
                               ? 'Please wait…'
-                              : 'Create Draft Record'}
+                              : 'Create Draft in Universal Form'}
                           </button>
                         )}
+
+                      {item.status === 'imported' && (item.imported_job_id || item.imported_update_id) && (
+                        <button
+                          type="button"
+                          disabled={busyId !== null || collecting}
+                          onClick={() => router.push(item.imported_job_id
+                            ? `/admin/career-updates?editJob=${item.imported_job_id}`
+                            : `/admin/career-updates?editUpdate=${item.imported_update_id}`)}
+                          style={{
+                            padding: '9px 13px',
+                            border: 0,
+                            borderRadius: 7,
+                            background: '#e5f8ef',
+                            color: '#087443',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          Open Draft in Universal Form
+                        </button>
+                      )}
 
                       {item.status === 'error' && (
                         <button
