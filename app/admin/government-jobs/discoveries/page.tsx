@@ -1020,7 +1020,7 @@ export default function DiscoveredGovernmentJobsPage() {
                   <button type="button" onClick={() => setSourceEditorOpen(false)} disabled={savingSource} style={{ padding: '9px 13px', border: '1px solid #dce5ec', borderRadius: 7, background: '#fff', color: '#17324d', fontWeight: 700 }}>Cancel</button>
                 </div>
               </div>
-            }
+            )}
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(230px,1fr))', gap: 10, marginTop: 14 }}>
               {sources.map((source) => (
