@@ -205,7 +205,7 @@ export default function DiscoveredGovernmentJobsPage() {
         );
       }
 
-      const response = await fetch('/api/jobs/collect', {
+      const response = await fetch('/api/jobs/collect?force=1', {
         method: 'GET',
         headers: {
           Authorization: `Bearer ${session.access_token}`,
@@ -856,6 +856,63 @@ export default function DiscoveredGovernmentJobsPage() {
               ))}
             </div>
           )}
+
+          <section
+            style={{
+              background: '#fff',
+              border: '1px solid #dce5ec',
+              borderRadius: 10,
+              padding: 16,
+              margin: '20px 0',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+              <div>
+                <h3 style={{ margin: 0 }}>Official Source Health ({sources.length})</h3>
+                <p style={{ margin: '5px 0 0', color: '#647b91', fontSize: 12 }}>
+                  Daily automatic checks use each source's interval. Manual collection checks every active source.
+                </p>
+              </div>
+              <span style={{ color: '#647b91', fontSize: 12 }}>
+                {sources.filter((source) => source.is_active).length} active
+              </span>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(230px,1fr))', gap: 10, marginTop: 14 }}>
+              {sources.map((source) => (
+                <article key={source.id} style={{ border: '1px solid #e5edf3', borderRadius: 8, padding: 12, minWidth: 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
+                    <strong style={{ fontSize: 13, lineHeight: 1.45 }}>{source.source_name}</strong>
+                    <span style={{
+                      whiteSpace: 'nowrap',
+                      fontSize: 10,
+                      fontWeight: 800,
+                      padding: '4px 7px',
+                      borderRadius: 20,
+                      background: !source.is_active ? '#edf3f8' : source.last_error ? '#fff0f0' : source.last_success_at ? '#e5f8ef' : '#fff4df',
+                      color: !source.is_active ? '#526b80' : source.last_error ? '#ad3030' : source.last_success_at ? '#087443' : '#98620a',
+                    }}>
+                      {!source.is_active ? 'Paused' : source.last_error ? 'Needs attention' : source.last_success_at ? 'Healthy' : 'Not checked'}
+                    </span>
+                  </div>
+                  <div style={{ fontSize: 11, color: '#647b91', marginTop: 6, textTransform: 'capitalize' }}>
+                    {source.default_notice_category.replaceAll('_', ' ')} · every {source.check_interval_minutes} min
+                  </div>
+                  <div style={{ fontSize: 11, color: '#647b91', marginTop: 5 }}>
+                    Last checked: {formatDate(source.last_checked_at)}
+                  </div>
+                  {source.last_error && (
+                    <div style={{ color: '#a52626', fontSize: 11, marginTop: 7, lineHeight: 1.4 }}>
+                      {source.last_error}
+                    </div>
+                  )}
+                  <a href={source.source_url} target="_blank" rel="noreferrer" style={{ display: 'inline-block', marginTop: 8, color: '#175f9c', fontSize: 11, fontWeight: 700 }}>
+                    Open official source
+                  </a>
+                </article>
+              ))}
+            </div>
+          </section>
 
           <h3 style={{ marginTop: 25 }}>
             Filter by Status
