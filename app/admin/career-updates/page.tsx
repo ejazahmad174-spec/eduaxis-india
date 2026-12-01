@@ -169,6 +169,7 @@ export default function CareerManagementPage() {
 
   const [message, setMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
+  const [openedDiscoveryDraft, setOpenedDiscoveryDraft] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -211,6 +212,32 @@ export default function CareerManagementPage() {
       active = false;
     };
   }, [router]);
+
+  // Open a discovery-imported draft directly in its existing universal edit form.
+  useEffect(() => {
+    if (loading || openedDiscoveryDraft || typeof window === 'undefined') return;
+
+    const params = new URLSearchParams(window.location.search);
+    const jobId = params.get('editJob');
+    const updateId = params.get('editUpdate');
+
+    if (jobId) {
+      const job = jobs.find(item => item.id === jobId);
+      if (job) {
+        editJob(job);
+        setOpenedDiscoveryDraft(true);
+      }
+      return;
+    }
+
+    if (updateId) {
+      const update = updates.find(item => item.id === updateId);
+      if (update) {
+        editUpdate(update);
+        setOpenedDiscoveryDraft(true);
+      }
+    }
+  }, [loading, jobs, updates, openedDiscoveryDraft]);
 
   async function loadJobs() {
     const client = supabase;
