@@ -52,6 +52,8 @@ type Discovery = {
 
 type JobSource = {
   id: string;
+  organization?: string | null;
+  source_type?: string | null;
   source_name: string;
   source_url: string;
   state: string | null;
@@ -137,6 +139,17 @@ export default function DiscoveredGovernmentJobsPage() {
   const [message, setMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [collectionResults, setCollectionResults] = useState<Array<{ source: string; pages_checked: number; found: number; pdfs_read: number; error?: string }>>([]);
+  const [sourceEditorOpen, setSourceEditorOpen] = useState(false);
+  const [editingSourceId, setEditingSourceId] = useState<string | null>(null);
+  const [savingSource, setSavingSource] = useState(false);
+  const [sourceForm, setSourceForm] = useState({
+    source_name: '',
+    organization: '',
+    source_url: '',
+    state: 'All India',
+    default_notice_category: 'government_job' as NoticeCategory,
+    check_interval_minutes: '1440',
+  });
 
   // Load existing discoveries and source names.
   const loadDiscoveries = useCallback(async () => {
@@ -158,7 +171,7 @@ export default function DiscoveredGovernmentJobsPage() {
 
       client
         .from('government_job_sources')
-        .select('id,source_name,source_url,state,default_notice_category,is_active,check_interval_minutes,last_checked_at,last_success_at,last_error')
+        .select('id,source_name,organization,source_type,source_url,state,default_notice_category,is_active,check_interval_minutes,last_checked_at,last_success_at,last_error')
         .order('source_name'),
     ]);
 
@@ -178,6 +191,94 @@ export default function DiscoveredGovernmentJobsPage() {
 
     setLoading(false);
   }, []);
+
+  // Add or edit an official collection source. Sources are never auto-published.
+  function openSourceEditor(source?: JobSource) {
+    setEditingSourceId(source?.id || null);
+    setSourceForm({
+      source_name: source?.source_name || '',
+      organization: source?.organization || '',
+      source_url: source?.source_url || '',
+      state: source?.state || 'All India',
+      default_notice_category: source?.default_notice_category || 'government_job',
+      check_interval_minutes: String(source?.check_interval_minutes || 1440),
+    });
+    setSourceEditorOpen(true);
+    setErrorMessage('');
+    setMessage('');
+  }
+
+  async function saveSource() {
+    const client = supabase;
+    if (!client) {
+      setErrorMessage('Supabase connection is not configured.');
+      return;
+    }
+    const sourceName = sourceForm.source_name.trim();
+    const organization = sourceForm.organization.trim();
+    const sourceUrl = sourceForm.source_url.trim();
+    const interval = Number(sourceForm.check_interval_minutes);
+    let parsedUrl: URL;
+    try {
+      parsedUrl = new URL(sourceUrl);
+    } catch {
+      setErrorMessage('Enter a valid official source URL.');
+      return;
+    }
+    if (!sourceName || !organization || !sourceUrl || parsedUrl.protocol !== 'https:') {
+      setErrorMessage('Source name, organisation and a valid HTTPS official URL are required.');
+      return;
+    }
+    if (!Number.isInteger(interval) || interval < 60 || interval > 10080) {
+      setErrorMessage('Check interval must be between 60 and 10080 minutes.');
+      return;
+    }
+
+    setSavingSource(true);
+    setErrorMessage('');
+    setMessage('');
+    const values = {
+      source_name: sourceName,
+      organization,
+      source_url: sourceUrl,
+      source_type: 'website',
+      state: sourceForm.state.trim() || 'All India',
+      default_notice_category: sourceForm.default_notice_category,
+      check_interval_minutes: interval,
+      is_active: true,
+      last_error: null,
+    };
+    const result = editingSourceId
+      ? await client.from('government_job_sources').update(values).eq('id', editingSourceId)
+      : await client.from('government_job_sources').insert(values);
+    if (result.error) {
+      setErrorMessage('Could not save source: ' + result.error.message);
+    } else {
+      setMessage(editingSourceId ? 'Official source updated and enabled.' : 'Official source added and enabled.');
+      setSourceEditorOpen(false);
+      await loadDiscoveries();
+    }
+    setSavingSource(false);
+  }
+
+  async function setSourceActive(source: JobSource, active: boolean) {
+    const client = supabase;
+    if (!client) return;
+    setBusyId(source.id);
+    setErrorMessage('');
+    setMessage('');
+    const { error } = await client
+      .from('government_job_sources')
+      .update({ is_active: active, last_error: null })
+      .eq('id', source.id);
+    if (error) {
+      setErrorMessage('Could not update source: ' + error.message);
+    } else {
+      setMessage(active ? 'Source re-enabled.' : 'Source paused. Existing discoveries are preserved.');
+      await loadDiscoveries();
+    }
+    setBusyId(null);
+  }
 
   // Run the collector manually using the logged-in administrator's token.
   async function runCollection() {
@@ -791,6 +892,15 @@ export default function DiscoveredGovernmentJobsPage() {
             from official websites. Verify every notice before publishing.
           </p>
 
+          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 10, margin: '18px 0 22px' }}>
+            <button type="button" onClick={processNextPdf} disabled={collecting || busyId !== null} style={{ padding: '11px 16px', border: 0, borderRadius: 8, background: collecting ? '#647b91' : '#087443', color: '#fff', fontWeight: 700, cursor: collecting ? 'not-allowed' : 'pointer' }}>
+              {collecting ? 'Working…' : 'Process One PDF'}
+            </button>
+            <button type="button" onClick={runCollection} disabled={collecting || busyId !== null} style={{ padding: '11px 16px', border: 0, borderRadius: 8, background: collecting ? '#647b91' : '#102d49', color: '#fff', fontWeight: 700, cursor: collecting ? 'not-allowed' : 'pointer' }}>
+              {collecting ? 'Collecting Notices…' : 'Run Collection & Refresh'}
+            </button>
+          </div>
+
           {message && (
             <div
               style={{
@@ -873,10 +983,44 @@ export default function DiscoveredGovernmentJobsPage() {
                   Daily automatic checks use each source's interval. Manual collection checks every active source.
                 </p>
               </div>
-              <span style={{ color: '#647b91', fontSize: 12 }}>
-                {sources.filter((source) => source.is_active).length} active
-              </span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <span style={{ color: '#647b91', fontSize: 12 }}>
+                  {sources.filter((source) => source.is_active).length} active
+                </span>
+                <button type="button" onClick={() => openSourceEditor()} style={{ padding: '8px 12px', border: 0, borderRadius: 7, background: '#102d49', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>+ Add Official Source</button>
+              </div>
             </div>
+
+            {sourceEditorOpen && (
+              <div style={{ marginTop: 16, padding: 16, border: '1px solid #b9d1e3', borderRadius: 9, background: '#f7fbfe' }}>
+                <h4 style={{ margin: '0 0 12px' }}>{editingSourceId ? 'Edit Official Source' : 'Add Official Source'}</h4>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 12 }}>
+                  {([
+                    ['source_name', 'Source name'],
+                    ['organization', 'Organisation / board'],
+                    ['source_url', 'Official source URL'],
+                    ['state', 'State / coverage'],
+                    ['check_interval_minutes', 'Check interval (minutes)'],
+                  ] as const).map(([key, label]) => (
+                    <label key={key} style={{ display: 'grid', gap: 5, fontSize: 12, fontWeight: 700, color: '#34536e' }}>
+                      {label}
+                      <input value={sourceForm[key]} onChange={event => setSourceForm(current => ({ ...current, [key]: event.target.value }))} placeholder={label} type={key === 'source_url' ? 'url' : key === 'check_interval_minutes' ? 'number' : 'text'} min={key === 'check_interval_minutes' ? 60 : undefined} style={{ width: '100%', boxSizing: 'border-box', padding: '10px 11px', border: '1px solid #dce5ec', borderRadius: 7, background: '#fff', color: '#17324d' }} />
+                    </label>
+                  ))}
+                  <label style={{ display: 'grid', gap: 5, fontSize: 12, fontWeight: 700, color: '#34536e' }}>
+                    Default category
+                    <select value={sourceForm.default_notice_category} onChange={event => setSourceForm(current => ({ ...current, default_notice_category: event.target.value as NoticeCategory }))} style={{ padding: '10px 11px', border: '1px solid #dce5ec', borderRadius: 7, background: '#fff', color: '#17324d' }}>
+                      {categoryFilters.filter(option => option.value !== 'all').map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+                    </select>
+                  </label>
+                </div>
+                <p style={{ margin: '10px 0', color: '#647b91', fontSize: 12 }}>Only add official HTTPS websites. New sources are enabled for collection but notices remain unpublished until administrator review.</p>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <button type="button" onClick={saveSource} disabled={savingSource} style={{ padding: '9px 13px', border: 0, borderRadius: 7, background: '#087443', color: '#fff', fontWeight: 700 }}>{savingSource ? 'Saving…' : 'Save Source'}</button>
+                  <button type="button" onClick={() => setSourceEditorOpen(false)} disabled={savingSource} style={{ padding: '9px 13px', border: '1px solid #dce5ec', borderRadius: 7, background: '#fff', color: '#17324d', fontWeight: 700 }}>Cancel</button>
+                </div>
+              </div>
+            }
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(230px,1fr))', gap: 10, marginTop: 14 }}>
               {sources.map((source) => (
@@ -909,6 +1053,10 @@ export default function DiscoveredGovernmentJobsPage() {
                   <a href={source.source_url} target="_blank" rel="noreferrer" style={{ display: 'inline-block', marginTop: 8, color: '#175f9c', fontSize: 11, fontWeight: 700 }}>
                     Open official source
                   </a>
+                  <div style={{ display: 'flex', gap: 7, flexWrap: 'wrap', marginTop: 10 }}>
+                    <button type="button" onClick={() => openSourceEditor(source)} disabled={busyId !== null || collecting} style={{ padding: '6px 9px', border: '1px solid #dce5ec', borderRadius: 6, background: '#fff', color: '#174a7c', fontSize: 11, fontWeight: 700 }}>Edit</button>
+                    <button type="button" onClick={() => setSourceActive(source, !source.is_active)} disabled={busyId !== null || collecting} style={{ padding: '6px 9px', border: 0, borderRadius: 6, background: source.is_active ? '#fff0f0' : '#e5f8ef', color: source.is_active ? '#a52626' : '#087443', fontSize: 11, fontWeight: 700 }}>{source.is_active ? 'Pause / Remove' : 'Re-enable'}</button>
+                  </div>
                 </article>
               ))}
             </div>
@@ -1007,40 +1155,7 @@ export default function DiscoveredGovernmentJobsPage() {
             <h2 style={{ margin: 0 }}>
               Notices ({visibleItems.length})
             </h2>
-<button
-  type="button"
-  onClick={processNextPdf}
-  disabled={collecting || busyId !== null}
-  style={{
-    padding: '10px 15px',
-    border: 0,
-    borderRadius: 8,
-    background: collecting ? '#647b91' : '#087443',
-    color: '#fff',
-    fontWeight: 700,
-    cursor: collecting ? 'not-allowed' : 'pointer',
-  }}
->
-  {collecting ? 'Processing...' : 'Process One PDF'}
-</button>
-            <button
-              type="button"
-              onClick={runCollection}
-              disabled={collecting || busyId !== null}
-              style={{
-                padding: '10px 15px',
-                border: 0,
-                borderRadius: 8,
-                background: collecting ? '#647b91' : '#102d49',
-                color: '#fff',
-                fontWeight: 700,
-                cursor: collecting ? 'not-allowed' : 'pointer',
-              }}
-            >
-              {collecting
-                ? 'Collecting Notices...'
-                : 'Run Collection & Refresh'}
-            </button>
+<span style={{ color: '#647b91', fontSize: 13 }}>Use the collection controls above to refresh sources or process the next PDF.</span>
           </div>
 
           {visibleItems.length === 0 ? (
