@@ -1061,8 +1061,8 @@ export default function DiscoveredGovernmentJobsPage() {
                   <input required type="url" value={sourceForm.source_url} onChange={event => setSourceForm(form => ({ ...form, source_url: event.target.value }))} placeholder="https://official.gov.in/notices" style={{ padding: 10, border: '1px solid #dce5ec', borderRadius: 6 }} />
                 </label>
                 <label style={{ display: 'grid', gap: 5, fontSize: 12, fontWeight: 700, color: '#17324d' }}>Source Type
-                  <select value={sourceForm.source_type} onChange={event => setSourceForm(form => ({ ...form, source_type: event.target.value as SourceForm['source_type'] }))} style={{ padding: 10, border: '1px solid #dce5ec', borderRadius: 6 }}>
-                    <option value="website">Website</option><option value="rss">RSS</option><option value="api">API</option><option value="sitemap">Sitemap</option>
+                  <select value="website" disabled style={{ padding: 10, border: '1px solid #dce5ec', borderRadius: 6, background: '#f1f6fa' }}>
+                    <option value="website">Official website (HTML)</option>
                   </select>
                 </label>
                 <label style={{ display: 'grid', gap: 5, fontSize: 12, fontWeight: 700, color: '#17324d' }}>Default Category
