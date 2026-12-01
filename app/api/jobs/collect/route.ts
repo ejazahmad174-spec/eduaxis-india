@@ -208,6 +208,7 @@ function findRecruitmentLinks(
         "olympiads.hbcse.tifr.res.in": ["iapt.org.in", "jso.indapt.org.in"],
         "iapt.org.in": ["olympiads.hbcse.tifr.res.in", "jso.indapt.org.in"],
         "biharcetbed-brabu.in": ["d16rxdsdysn1nu.cloudfront.net"],
+        "icai.org": ["resource.cdn.icai.org"],
       };
       const isTrustedRelatedHost =
         trustedRelatedHosts[sourceHost]?.includes(targetHost) ?? false;
