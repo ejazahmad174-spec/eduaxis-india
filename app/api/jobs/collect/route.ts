@@ -17,6 +17,7 @@ type NoticeCategory =
   | "admit_card"
   | "result_answer_key"
   | "syllabus"
+  | "admission"
   | "other_update";
 
 function cleanText(value: string): string {
@@ -50,13 +51,22 @@ function getTargetPages(sourceUrl: string): string[] {
     return ["https://bssc.bihar.gov.in/NoticeBoard.htm"];
   }
 
+  if (hostname === "bceceboard.bihar.gov.in") {
+    return [
+      "https://bceceboard.bihar.gov.in/NoticeBoard.php",
+      "https://bceceboard.bihar.gov.in/DCECEIndex.php",
+      "https://bceceboard.bihar.gov.in/ITICATIndex.php",
+    ];
+  }
+
   return [sourceUrl];
 }
 
 function classifyNotice(
   title: string,
   url: string,
-  sourceUrl: string
+  sourceUrl: string,
+  defaultCategory: NoticeCategory = "other_update"
 ): NoticeCategory {
   const text = `${title} ${url}`.toLowerCase();
   const hostname = new URL(sourceUrl).hostname.toLowerCase();
@@ -73,15 +83,22 @@ function classifyNotice(
     return "syllabus";
   }
 
+  // Exam-admission notices belong in Daily Updates, not the job vacancy list.
+  // Use the source's configured default after the specific result/admit-card
+  // categories so those notices remain easy to filter.
+  if (defaultCategory === "admission") {
+    return "admission";
+  }
+
   if (/cancellation|cancelled|canceled|corrigendum|withdrawn|postponed|deferred|extension|revised notification/i.test(text)) {
     return "recruitment_notice";
   }
 
   if (
-  /\b(vacanc(?:y|ies)|posts? of|recruitment for|recruitment to|apply online|application invited for|applications invited for|advertisement for the posts)\b/i.test(text)
-) {
-  return "government_job";
-}
+    /\b(vacanc(?:y|ies)|posts? of|recruitment (?:of|for|to)|apply online|application invited for|applications invited for|advertisement for the posts|direct recruitment)\b/i.test(text)
+  ) {
+    return "government_job";
+  }
 
   if (
     hostname === "ctet.nic.in" ||
@@ -90,7 +107,7 @@ function classifyNotice(
     return "other_update";
   }
 
-  return "other_update";
+  return defaultCategory;
 }
 
 function findRecruitmentLinks(
@@ -102,7 +119,7 @@ function findRecruitmentLinks(
   const baseUrl = new URL(pageUrl);
 
   const keywords =
-    /recruitment|notification|advertisement|vacanc|career|apply online|application|employment|job opening|job notice|public notice|latest notice|examination notice|selection|invitation of applications|admit card|answer key|result|certificate|eligibility|marksheet|भर्ती|नियुक्ति|विज्ञापन|रिक्ति|आवेदन|परीक्षा|परिणाम|प्रमाणपत्र/i;
+    /recruitment|notification|advertisement|vacanc|career|apply online|application|employment|job opening|job notice|public notice|latest notice|examination notice|selection|invitation of applications|admit card|answer key|result|certificate|eligibility|marksheet|admission|entrance|counselling|prospectus|scholarship|olympiad|JNVST|AISSEE|DCECE|ITICAT|NMMS|RMS CET|RIMC|UGC|CSIR|GATE|JAM|CLAT|CUET|NATA|BITSAT|VITEEE|NID|NIFT|IPMAT|JEST|CAT|AILET|SLAT|B\.Ed|D\.El\.Ed|polytechnic|ITI|seat allotment|भर्ती|नियुक्ति|विज्ञापन|रिक्ति|आवेदन|प्रवेश|परीक्षा|परिणाम|छात्रवृत्ति|काउंसलिंग|प्रवेश परीक्षा/i;
 
   const excludeKeywords =
     /tender|quotation|procurement|purchase|supply of|auction/i;
@@ -142,7 +159,8 @@ function findRecruitmentLinks(
 
       const isSameOfficialHost =
         url.hostname === baseUrl.hostname ||
-        url.hostname.endsWith("." + baseUrl.hostname);
+        url.hostname.endsWith("." + baseUrl.hostname) ||
+        baseUrl.hostname.endsWith("." + url.hostname);
 
       // CTET's official document pages publish PDFs on this NIC-managed CDN.
       // Permit this exact host only for links discovered on ctet.nic.in.
@@ -184,7 +202,7 @@ async function fetchPage(url: string): Promise<string> {
     maxBytes: 2_000_000,
     timeoutMs: 15_000,
     accept: "text/html,application/xhtml+xml",
-    userAgent: "EduAxisIndiaJobCollector/4.0",
+    userAgent: "EduAxisIndiaJobCollector/5.0",
   });
 
   if (response.status < 200 || response.status >= 300) {
@@ -478,105 +496,109 @@ export async function GET(request: Request) {
   }
 
   const { data: sources, error: sourceError } = await supabase
-  .from("government_job_sources")
-  .select("id, source_name, source_url")
-  .eq("is_active", true)
-  .order("last_checked_at", { ascending: true, nullsFirst: true })
-  .limit(1);
+    .from("government_job_sources")
+    .select("id, source_name, source_url, default_notice_category")
+    .eq("is_active", true)
+    .order("last_checked_at", { ascending: true, nullsFirst: true })
+    .limit(35);
 
   if (sourceError) {
     console.error("Could not load job sources:", sourceError);
-
     return NextResponse.json(
-      { error: "Could not load recruitment sources." },
+      { error: "Could not load recruitment and admission sources." },
       { status: 500 }
     );
   }
 
-  let checked = 0;
-  let discovered = 0;
-  let pdfsProcessed = 0;
-  let pdfsSuccessful = 0;
+  type SourceRecord = {
+    id: string;
+    source_name: string;
+    source_url: string;
+    default_notice_category: NoticeCategory;
+  };
 
+  const activeSources = (sources || []) as SourceRecord[];
+  const checked = activeSources.length;
 
-  const results: {
-    source: string;
-    pages_checked: number;
-    found: number;
-    pdfs_read: number;
-    error?: string;
-  }[] = [];
-
-  // Process UPSC first so its pending recruitment PDFs are not delayed
-  // by earlier sources when the per-run PDF limit is reached.
-  const orderedSources = [...(sources || [])].sort((a, b) => {
-    const aPriority = /\bUPSC\b/i.test(a.source_name || "") ? 0 : 1;
-    const bPriority = /\bUPSC\b/i.test(b.source_name || "") ? 0 : 1;
-    return aPriority - bPriority;
-  });
-
-  for (const source of orderedSources) {
-    checked++;
+  // Scan source index pages concurrently. Every source remains constrained by
+  // the HTTPS host allowlist and DNS-pinned downloader in job-source-fetch.ts.
+  // One detail page per source is inspected to find an official PDF attachment.
+  const results = await Promise.all(activeSources.map(async (source) => {
+    const allLinks = new Map<string, JobLink>();
+    let pagesChecked = 0;
+    const pageErrors: string[] = [];
 
     try {
       const targetPages = getTargetPages(source.source_url);
-      const allLinks = new Map<string, JobLink>();
-
-      let pagesChecked = 0;
-
-      for (const pageUrl of targetPages) {
+      const pageResults = await Promise.all(targetPages.map(async (pageUrl) => {
         try {
           const html = await fetchPage(pageUrl);
-          pagesChecked++;
-
-          const links = findRecruitmentLinks(html, pageUrl);
-
-          for (const link of links) {
-            if (!allLinks.has(link.url)) {
-              allLinks.set(link.url, link);
-            }
-          }
+          return { pageUrl, html, error: null as string | null };
         } catch (pageError) {
-          console.error("Page scan failed:", pageUrl, pageError);
+          const message = pageError instanceof Error ? pageError.message : "Unknown page error";
+          return { pageUrl, html: null, error: message };
+        }
+      }));
+
+      for (const pageResult of pageResults) {
+        if (!pageResult.html) {
+          pageErrors.push(`${pageResult.pageUrl}: ${pageResult.error}`);
+          continue;
+        }
+
+        pagesChecked++;
+        const links = findRecruitmentLinks(pageResult.html, pageResult.pageUrl);
+        for (const link of links) {
+          if (!allLinks.has(link.url)) allLinks.set(link.url, link);
         }
       }
 
       if (pagesChecked === 0) {
-        throw new Error("All configured pages failed to load.");
+        throw new Error(
+          pageErrors.length
+            ? pageErrors.join(" | ").slice(0, 950)
+            : "No configured source page could be loaded."
+        );
       }
 
-      // Many official portals list a notice detail page first and place the
-      // actual PDF attachment on that page. Inspect a small, bounded number
-      // of same-source detail pages to discover those PDF links.
       const detailPages = Array.from(allLinks.values())
         .filter((link) => !isPdfUrl(link.url))
-        .slice(0, 10);
+        .slice(0, 1);
 
-      for (const detailPage of detailPages) {
+      const detailResults = await Promise.all(detailPages.map(async (detailPage) => {
         try {
           const detailHtml = await fetchPage(detailPage.url);
-          const attachmentLinks = findRecruitmentLinks(
-            detailHtml,
-            detailPage.url
-          );
-
-          for (const attachment of attachmentLinks) {
-            if (isPdfUrl(attachment.url) && !allLinks.has(attachment.url)) {
-              allLinks.set(attachment.url, attachment);
-            }
-          }
+          return { detailPage, html: detailHtml, error: null as string | null };
         } catch (detailError) {
-          // A detail page may be unavailable or may not contain a PDF.
-          // Keep the original notice link; do not fail the whole source scan.
+          const message = detailError instanceof Error ? detailError.message : "Unknown detail-page error";
+          return { detailPage, html: null, error: message };
+        }
+      }));
+
+      for (const detailResult of detailResults) {
+        if (!detailResult.html) {
           console.warn(
-            "Could not inspect notice detail page:",
-            detailPage.url,
-            detailError
+            "Could not inspect official notice detail page:",
+            detailResult.detailPage.url,
+            detailResult.error
           );
+          continue;
+        }
+
+        const attachments = findRecruitmentLinks(
+          detailResult.html,
+          detailResult.detailPage.url
+        );
+
+        for (const attachment of attachments) {
+          if (isPdfUrl(attachment.url) && !allLinks.has(attachment.url)) {
+            allLinks.set(attachment.url, attachment);
+          }
         }
       }
 
       const links = Array.from(allLinks.values());
+      const pdfsQueued = links.filter((link) => isPdfUrl(link.url)).length;
 
       if (links.length > 0) {
         const rows = links.map((link) => ({
@@ -587,7 +609,8 @@ export async function GET(request: Request) {
           notice_category: classifyNotice(
             link.title,
             link.url,
-            source.source_url
+            source.source_url,
+            source.default_notice_category
           ),
           status: "new",
         }));
@@ -599,17 +622,11 @@ export async function GET(request: Request) {
             ignoreDuplicates: true,
           });
 
-        if (insertError) {
-          throw new Error(insertError.message);
-        }
-
-        discovered += links.length;
+        if (insertError) throw new Error(insertError.message);
       }
 
-      const sourcePdfsRead = 0;
       const now = new Date().toISOString();
-
-      await supabase
+      const { error: updateError } = await supabase
         .from("government_job_sources")
         .update({
           last_checked_at: now,
@@ -619,48 +636,58 @@ export async function GET(request: Request) {
         })
         .eq("id", source.id);
 
-      results.push({
+      if (updateError) throw new Error(updateError.message);
+
+      return {
         source: source.source_name,
         pages_checked: pagesChecked,
         found: links.length,
-        pdfs_read: sourcePdfsRead,
-      });
+        pdfs_queued: pdfsQueued,
+      };
     } catch (error) {
-      const message =
-        error instanceof Error ? error.message : "Unknown error";
+      const message = error instanceof Error ? error.message : "Unknown source error";
+      console.error("Job source collection failed:", source.source_name, message);
 
-      console.error(
-        "Job source collection failed:",
-        source.source_name,
-        message
-      );
-
-      await supabase
+      const now = new Date().toISOString();
+      const { error: updateError } = await supabase
         .from("government_job_sources")
         .update({
-          last_checked_at: new Date().toISOString(),
-          last_error: message.slice(0, 1000),
-          updated_at: new Date().toISOString(),
+          last_checked_at: now,
+          last_error: (updateErrorSafeMessage(message) || message).slice(0, 1000),
+          updated_at: now,
         })
         .eq("id", source.id);
 
-      results.push({
+      if (updateError) {
+        console.error("Could not save source error status:", source.source_name, updateError);
+      }
+
+      return {
         source: source.source_name,
-        pages_checked: 0,
+        pages_checked: pagesChecked,
         found: 0,
-        pdfs_read: 0,
-        error: message,
-      });
+        pdfs_queued: 0,
+        error: message.slice(0, 1000),
+      };
     }
-  }
+  }));
+
+  const candidateLinksFound = results.reduce((sum, result) => sum + result.found, 0);
+  const pdfsQueued = results.reduce((sum, result) => sum + result.pdfs_queued, 0);
+  const sourcesSucceeded = results.filter((result) => !result.error).length;
+  const sourcesFailed = results.length - sourcesSucceeded;
 
   return NextResponse.json({
-    success: true,
-    message: "Government job discovery and PDF extraction completed.",
+    success: sourcesSucceeded > 0,
+    message:
+      sourcesFailed > 0
+        ? "Source scan finished with some errors. Review the per-source results."
+        : "Official job and entrance-exam notices were collected. PDF extraction remains in the admin review queue.",
     sources_checked: checked,
-    candidate_links_found: discovered,
-    pdfs_processed: pdfsProcessed,
-    pdfs_successfully_read: pdfsSuccessful,
+    sources_succeeded: sourcesSucceeded,
+    sources_failed: sourcesFailed,
+    candidate_links_found: candidateLinksFound,
+    pdfs_queued: pdfsQueued,
     results,
-  });
+  }, { status: sourcesSucceeded > 0 || checked === 0 ? 200 : 502 });
 }
