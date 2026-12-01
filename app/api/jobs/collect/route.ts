@@ -520,7 +520,7 @@ export async function GET(request: Request) {
     .select("id, source_name, source_url, default_notice_category, check_interval_minutes, last_checked_at, last_error")
     .eq("is_active", true)
     .order("last_checked_at", { ascending: true, nullsFirst: true })
-    .limit(60);
+    .limit(100);
 
   if (sourceError) {
     console.error("Could not load job sources:", sourceError);
@@ -549,7 +549,7 @@ export async function GET(request: Request) {
     });
   }
 
-  const results = await mapWithConcurrency(dueSources, 20, async (source) => {
+  const results = await mapWithConcurrency(dueSources, 24, async (source) => {
     try {
       const targetPages = getTargetPages(source.source_url);
       const allLinks = new Map<string, JobLink>();
