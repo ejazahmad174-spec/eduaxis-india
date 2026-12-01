@@ -289,10 +289,27 @@ async function requestPinned(
       // pinned to that validated address to prevent a second DNS lookup.
       lookup: (((
         _hostname: string,
-        _lookupOptions: unknown,
-        callback: (error: NodeJS.ErrnoException | null, address: string, family: number) => void
+        lookupOptions: unknown,
+        callback: (
+          error: NodeJS.ErrnoException | null,
+          address: string | Array<{ address: string; family: number }>,
+          family?: number
+        ) => void
       ) => {
-        callback(null, pinnedIp, 4);
+        // Node may request all DNS records from a custom lookup function.
+        // In that mode the callback must receive an array, not a single IP
+        // string; otherwise TLS fails with "Invalid IP address: undefined".
+        const wantsAll =
+          typeof lookupOptions === "object" &&
+          lookupOptions !== null &&
+          "all" in lookupOptions &&
+          Boolean((lookupOptions as { all?: boolean }).all);
+
+        if (wantsAll) {
+          callback(null, [{ address: pinnedIp, family: 4 }]);
+        } else {
+          callback(null, pinnedIp, 4);
+        }
       }) as unknown) as NonNullable<RequestOptions["lookup"]>,
     };
 
