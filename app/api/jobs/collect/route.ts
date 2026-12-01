@@ -653,7 +653,7 @@ export async function GET(request: Request) {
         .from("government_job_sources")
         .update({
           last_checked_at: now,
-          last_error: (updateErrorSafeMessage(message) || message).slice(0, 1000),
+          last_error: message.slice(0, 1000),
           updated_at: now,
         })
         .eq("id", source.id);
