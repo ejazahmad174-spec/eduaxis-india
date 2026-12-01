@@ -158,7 +158,7 @@ export default function DiscoveredGovernmentJobsPage() {
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [message, setMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
-  const [collectionResults, setCollectionResults] = useState<Array<{ source: string; pages_checked: number; found: number; pdfs_read: number; error?: string }>>([]);
+  const [collectionResults, setCollectionResults] = useState<Array<{ source_id?: string; source: string; pages_checked: number; found: number; pdfs_read: number; error?: string }>>([]);
   const [sourceFormOpen, setSourceFormOpen] = useState(false);
   const [editingSourceId, setEditingSourceId] = useState<string | null>(null);
   const [sourceForm, setSourceForm] = useState<SourceForm>(emptySourceForm);
@@ -483,15 +483,6 @@ export default function DiscoveredGovernmentJobsPage() {
         /\b(cancelled|canceled|cancellation|corrigendum|withdrawn|postponed|rescheduled|extension|revised)\b/i.test(
           searchableText
         );
-      const isAdmitCard =
-        /\b(admit card|hall ticket|call letter)\b/i.test(searchableText);
-      const isResult =
-        /\b(result|answer key|merit list|score card|scorecard)\b/i.test(
-          searchableText
-        );
-      const isSyllabus = /\b(syllabus|exam pattern)\b/i.test(searchableText);
-      const isAdmission = item.notice_category === 'admission' ||
-        /admission|entrance|counselling|counseling|seat allotment|prospectus|scholarship|olympiad|nmms|deled|b\.ed|cet-bed|dcece|itic|aissee|jnvst|rimc|rms cet/i.test(searchableText);
       const isVacancy =
         item.notice_category === 'government_job' && !isCancellation;
 
@@ -966,7 +957,7 @@ export default function DiscoveredGovernmentJobsPage() {
                     lineHeight: 1.6,
                   }}
                 >
-                  <div><b>Source:</b> {item.source}</div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}><span><b>Source:</b> {item.source}</span>{item.source_id && sources.some(source => source.id === item.source_id) && <button type="button" onClick={() => editSource(sources.find(source => source.id === item.source_id)!)} style={{ padding: '5px 8px', border: '1px solid #dce5ec', borderRadius: 6, background: '#fff', color: '#174a7c', fontSize: 11, fontWeight: 700 }}>Edit Source</button>}</div>
                   <div><b>Pages checked:</b> {item.pages_checked}</div>
                   <div><b>Candidate links:</b> {item.found}</div>
                   <div><b>PDFs read:</b> {item.pdfs_read}</div>
@@ -1041,7 +1032,7 @@ export default function DiscoveredGovernmentJobsPage() {
             </div>
           </section>
 
-          <section style={{ background: '#fff', border: '1px solid #dce5ec', borderRadius: 10, padding: 16, margin: '20px 0' }}>
+          <section id="source-management" style={{ background: '#fff', border: '1px solid #dce5ec', borderRadius: 10, padding: 16, margin: '20px 0' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
               <div>
                 <h3 style={{ margin: 0 }}>Manage Official Sources</h3>
