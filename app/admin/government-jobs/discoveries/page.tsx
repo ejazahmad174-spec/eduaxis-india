@@ -411,10 +411,10 @@ export default function DiscoveredGovernmentJobsPage() {
         const text = value.trim();
         if (!text) return null;
 
-        const isoMatch = text.match(/^(\\d{4})-(\\d{2})-(\\d{2})/);
+        const isoMatch = text.match(/^(\d{4})-(\d{2})-(\d{2})/);
         if (isoMatch) return `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`;
 
-        const indianMatch = text.match(/^(\\d{1,2})[/-](\\d{1,2})[/-](\\d{4})$/);
+        const indianMatch = text.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
         if (indianMatch) {
           return `${indianMatch[3]}-${indianMatch[2].padStart(2, '0')}-${indianMatch[1].padStart(2, '0')}`;
         }
@@ -431,7 +431,7 @@ export default function DiscoveredGovernmentJobsPage() {
 
       function toVacancyNumber(value: string | null | undefined): number | null {
         if (!value) return null;
-        const match = value.replace(/,/g, '').match(/\\d+/);
+        const match = value.replace(/,/g, '').match(/\d+/);
         if (!match) return null;
         const number = Number(match[0]);
         return Number.isSafeInteger(number) ? number : null;
@@ -458,16 +458,16 @@ export default function DiscoveredGovernmentJobsPage() {
       }`.toLowerCase();
 
       const isCancellation =
-        /\\b(cancelled|canceled|cancellation|corrigendum|withdrawn|postponed|rescheduled|extension|revised)\\b/i.test(
+        /\b(cancelled|canceled|cancellation|corrigendum|withdrawn|postponed|rescheduled|extension|revised)\b/i.test(
           searchableText
         );
       const isAdmitCard =
-        /\\b(admit card|hall ticket|call letter)\\b/i.test(searchableText);
+        /\b(admit card|hall ticket|call letter)\b/i.test(searchableText);
       const isResult =
-        /\\b(result|answer key|merit list|score card|scorecard)\\b/i.test(
+        /\b(result|answer key|merit list|score card|scorecard)\b/i.test(
           searchableText
         );
-      const isSyllabus = /\\b(syllabus|exam pattern)\\b/i.test(searchableText);
+      const isSyllabus = /\b(syllabus|exam pattern)\b/i.test(searchableText);
       const isAdmission = item.notice_category === 'admission' ||
         /admission|entrance|counselling|counseling|seat allotment|prospectus|scholarship|olympiad|nmms|deled|b\.ed|cet-bed|dcece|itic|aissee|jnvst|rimc|rms cet/i.test(searchableText);
       const isVacancy =
@@ -896,7 +896,7 @@ export default function DiscoveredGovernmentJobsPage() {
                     </span>
                   </div>
                   <div style={{ fontSize: 11, color: '#647b91', marginTop: 6, textTransform: 'capitalize' }}>
-                    {source.default_notice_category.replaceAll('_', ' ')} · every {source.check_interval_minutes} min
+                    {source.default_notice_category.replace(/_/g, ' ')} · every {source.check_interval_minutes} min
                   </div>
                   <div style={{ fontSize: 11, color: '#647b91', marginTop: 5 }}>
                     Last checked: {formatDate(source.last_checked_at)}
