@@ -52,11 +52,15 @@ function getTargetPages(sourceUrl: string): string[] {
   }
 
   if (hostname === "nta.gov.in" || hostname === "nta.nic.in") {
-    return ["https://www.nta.gov.in/notices/", "https://www.nta.gov.in/exams/", "https://www.nta.nic.in/"];
+    return [
+      "https://www.nta.gov.in/notices/",
+      "https://www.nta.gov.in/exams/",
+      "https://www.nta.gov.in/documents/",
+    ];
   }
 
   if (hostname === "navodaya.gov.in") {
-    return ["https://navodaya.gov.in/", "https://cbseitms.rcil.gov.in/nvs/", "https://cbseitms.nic.in/2026/nvsix_9/"];
+    return ["https://navodaya.gov.in/"];
   }
 
   if (hostname === "rimc.edu.in") {
@@ -64,7 +68,7 @@ function getTargetPages(sourceUrl: string): string[] {
   }
 
   if (hostname === "olympiads.hbcse.tifr.res.in") {
-    return ["https://olympiads.hbcse.tifr.res.in/science-olympiad-2026-2027/", "https://iapt.org.in/"];
+    return ["https://olympiads.hbcse.tifr.res.in/science-olympiad-2026-2027/"];
   }
 
   return [sourceUrl];
