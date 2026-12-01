@@ -4,12 +4,34 @@ import https from "node:https";
 import type { RequestOptions } from "node:https";
 
 const ALLOWED_ROOT_DOMAINS = [
+  // Government recruitment and examination authorities.
   "bpsc.bihar.gov.in",
   "bssc.bihar.gov.in",
   "ctet.nic.in",
   "ssc.gov.in",
-  "recruitment.ugc.ac.in",
   "upsc.gov.in",
+  "nta.gov.in",
+  "nta.ac.in",
+  "ibps.in",
+  "sbi.bank.in",
+  "bceceboard.bihar.gov.in",
+  "scert.bihar.gov.in",
+  "navodaya.gov.in",
+  "biharboardonline.com",
+  "consortiumofnlus.ac.in",
+  "iitm.ac.in",
+  "iitkgp.ac.in",
+  "jest.org.in",
+  "icai.org",
+  "icsi.edu",
+  "uceed.iitb.ac.in",
+  "nata.in",
+  "bitsadmission.com",
+  "vit.ac.in",
+  "iimcat.ac.in",
+  "nationallawuniversitydelhi.in",
+  "set-test.org",
+  "natboard.edu.in",
 ] as const;
 
 const ALLOWED_EXACT_HOSTS = ["cdnbbsr.s3waas.gov.in"] as const;
@@ -217,25 +239,40 @@ async function requestPinned(
       reject(error);
     };
 
+    // Node may request either one address or an array of all addresses.
+    // Honour the callback shape requested by the HTTP client while still
+    // returning only the DNS-validated, public IPv4 address pinned above.
+    const pinnedLookup = ((
+      _hostname: string,
+      lookupOptions: unknown,
+      callback: (...args: unknown[]) => void
+    ) => {
+      const wantsAllAddresses =
+        typeof lookupOptions === "object" &&
+        lookupOptions !== null &&
+        "all" in lookupOptions &&
+        (lookupOptions as { all?: boolean }).all === true;
+
+      if (wantsAllAddresses) {
+        callback(null, [{ address: pinnedIp, family: 4 }]);
+      } else {
+        callback(null, pinnedIp, 4);
+      }
+    }) as unknown as NonNullable<RequestOptions["lookup"]>;
+
     const requestOptions: RequestOptions = {
       method: "GET",
       headers: {
-        "User-Agent": options.userAgent || "EduAxisIndiaJobCollector/4.0",
+        "User-Agent": options.userAgent || "EduAxisIndiaJobCollector/5.0",
         Accept: options.accept,
         "Accept-Encoding": "identity",
         Connection: "close",
       },
       servername: url.hostname,
       rejectUnauthorized: true,
-      // The hostname is resolved before this request and the socket is
-      // pinned to that validated address to prevent a second DNS lookup.
-      lookup: (((
-        _hostname: string,
-        _lookupOptions: unknown,
-        callback: (error: NodeJS.ErrnoException | null, address: string, family: number) => void
-      ) => {
-        callback(null, pinnedIp, 4);
-      }) as unknown) as NonNullable<RequestOptions["lookup"]>,
+      // The hostname is resolved and validated before this request, then
+      // pinned to that exact address to prevent a second DNS lookup.
+      lookup: pinnedLookup,
     };
 
     const request = https.request(url, requestOptions, (response) => {
