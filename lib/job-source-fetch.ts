@@ -32,9 +32,21 @@ const ALLOWED_ROOT_DOMAINS = [
   "nationallawuniversitydelhi.in",
   "set-test.org",
   "natboard.edu.in",
+  "jeeadv.ac.in",
+  "wbjeeb.nic.in",
+  "nata.in",
+  "bitsadmission.com",
+  "vit.ac.in",
+  "iitb.ac.in",
+  "nid.edu",
+  "iimidr.ac.in",
+  "mahacet.org",
+  "karnataka.gov.in",
 ] as const;
 
-const ALLOWED_EXACT_HOSTS = ["cdnbbsr.s3waas.gov.in"] as const;
+const ALLOWED_EXACT_HOSTS = [
+  "cdnbbsr.s3waas.gov.in",
+] as const;
 
 const MAX_REDIRECTS = 5;
 const DEFAULT_TIMEOUT_MS = 15_000;
