@@ -315,7 +315,7 @@ export default function CareerUpdatesPage() {
             fontSize: 'clamp(28px, 4vw, 40px)',
             margin: '0 0 12px',
           }}>
-            Government Jobs & Updates
+            Government Jobs & Daily Updates
           </h1>
 
           <p style={{
@@ -324,9 +324,9 @@ export default function CareerUpdatesPage() {
             margin: 0,
             color: '#e0f2ec',
           }}>
-            Find government vacancies, recruitment notices, admit cards,
-            examination results, answer keys and syllabus updates from
-            official sources.
+            Find verified government vacancies and daily official notices,
+            including recruitment updates, admit cards, results, answer keys,
+            syllabi, scholarships and school or college entrance examinations.
           </p>
 
           <div style={{
