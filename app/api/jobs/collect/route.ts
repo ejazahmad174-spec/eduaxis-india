@@ -194,6 +194,8 @@ function findRecruitmentLinks(
       const trustedRelatedHosts: Record<string, readonly string[]> = {
         "nta.gov.in": ["nta.nic.in", "exams.nta.nic.in", "cdnbbsr.s3waas.gov.in"],
         "nta.nic.in": ["nta.gov.in", "exams.nta.nic.in", "cdnbbsr.s3waas.gov.in"],
+        "bpsc.bihar.gov.in": ["onlinebpsc.bihar.gov.in"],
+        "upsc.gov.in": ["upsconline.nic.in"],
         "navodaya.gov.in": ["cbseitms.rcil.gov.in", "cbseitms.nic.in"],
         "rimc.edu.in": ["nta.gov.in", "nta.nic.in", "exams.nta.nic.in"],
         "olympiads.hbcse.tifr.res.in": ["iapt.org.in", "jso.indapt.org.in"],
