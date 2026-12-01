@@ -64,7 +64,7 @@ const sections = [
   { value: 'admit_card', label: 'Admit Cards' },
   { value: 'result_answer_key', label: 'Results & Answer Keys' },
   { value: 'syllabus', label: 'Syllabus' },
-  { value: 'admission', label: 'Admission' },
+  { value: 'admission', label: 'Admission & Entrance Exams' },
   { value: 'other_update', label: 'Other Updates' },
 ];
 
