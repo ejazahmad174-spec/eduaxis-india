@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import '../../admin.css';
@@ -53,6 +53,8 @@ type Discovery = {
 type JobSource = {
   id: string;
   source_name: string;
+  organization: string;
+  source_type: 'website' | 'rss' | 'api' | 'sitemap';
   source_url: string;
   state: string | null;
   default_notice_category: NoticeCategory;
@@ -61,6 +63,26 @@ type JobSource = {
   last_checked_at: string | null;
   last_success_at: string | null;
   last_error: string | null;
+};
+
+type SourceForm = {
+  source_name: string;
+  organization: string;
+  source_url: string;
+  source_type: 'website' | 'rss' | 'api' | 'sitemap';
+  state: string;
+  default_notice_category: NoticeCategory;
+  check_interval_minutes: string;
+};
+
+const emptySourceForm: SourceForm = {
+  source_name: '',
+  organization: '',
+  source_url: '',
+  source_type: 'website',
+  state: 'All India',
+  default_notice_category: 'recruitment_notice',
+  check_interval_minutes: '1440',
 };
 
 const statusFilters = [
@@ -137,6 +159,10 @@ export default function DiscoveredGovernmentJobsPage() {
   const [message, setMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [collectionResults, setCollectionResults] = useState<Array<{ source: string; pages_checked: number; found: number; pdfs_read: number; error?: string }>>([]);
+  const [sourceFormOpen, setSourceFormOpen] = useState(false);
+  const [editingSourceId, setEditingSourceId] = useState<string | null>(null);
+  const [sourceForm, setSourceForm] = useState<SourceForm>(emptySourceForm);
+  const [sourceBusyId, setSourceBusyId] = useState<string | null>(null);
 
   // Load existing discoveries and source names.
   const loadDiscoveries = useCallback(async () => {
@@ -158,7 +184,7 @@ export default function DiscoveredGovernmentJobsPage() {
 
       client
         .from('government_job_sources')
-        .select('id,source_name,source_url,state,default_notice_category,is_active,check_interval_minutes,last_checked_at,last_success_at,last_error')
+        .select('id,source_name,organization,source_type,source_url,state,default_notice_category,is_active,check_interval_minutes,last_checked_at,last_success_at,last_error')
         .order('source_name'),
     ]);
 
@@ -224,16 +250,12 @@ export default function DiscoveredGovernmentJobsPage() {
       await loadDiscoveries();
       setCollectionResults(Array.isArray(result.results) ? result.results : []);
 
+      const failedSources = Array.isArray(result.results)
+        ? result.results.filter((source: { error?: string }) => Boolean(source.error)).length
+        : 0;
+      const successfulSources = Math.max(0, Number(result.sources_checked ?? 0) - failedSources);
       setMessage(
-        `Collection completed successfully. Sources checked: ${
-          result.sources_checked ?? 0
-        }. Candidate links found: ${
-          result.candidate_links_found ?? 0
-        }. PDFs processed: ${
-          result.pdfs_processed ?? 0
-        }. PDFs successfully read: ${
-          result.pdfs_successfully_read ?? 0
-        }.`
+        `Collection finished. ${successfulSources} sources succeeded${failedSources ? `; ${failedSources} source(s) need attention` : ''}. Candidate links: ${result.candidate_links_found ?? 0}. PDFs processed: ${result.pdfs_processed ?? 0}; successfully read: ${result.pdfs_successfully_read ?? 0}.`
       );
     } catch (error) {
       setErrorMessage(
@@ -593,27 +615,14 @@ export default function DiscoveredGovernmentJobsPage() {
           'Draft government job created with extracted information. Verify all details before publishing.'
         );
       } else {
-        let updateCategory:
-          | 'recruitment_notice'
-          | 'admit_card'
-          | 'result_answer_key'
-          | 'syllabus'
-          | 'admission'
-          | 'other_update' = 'other_update';
-
-        if (isCancellation) {
-          updateCategory = 'recruitment_notice';
-        } else if (isAdmitCard || item.notice_category === 'admit_card') {
-          updateCategory = 'admit_card';
-        } else if (isResult || item.notice_category === 'result_answer_key') {
-          updateCategory = 'result_answer_key';
-        } else if (isSyllabus || item.notice_category === 'syllabus') {
-          updateCategory = 'syllabus';
-        } else if (isAdmission) {
-          updateCategory = 'admission';
-        } else if (item.notice_category === 'recruitment_notice') {
-          updateCategory = 'recruitment_notice';
-        }
+        // Respect the administrator's selected seven-category destination.
+        // The jobs category in career_updates is the database equivalent of
+        // Government Jobs; other categories retain their exact selection.
+        const updateCategory = isCancellation
+          ? 'recruitment_notice'
+          : item.notice_category === 'government_job'
+            ? 'jobs'
+            : item.notice_category;
 
         const extractedInformation = [
           details.department ? `Department: ${details.department}` : null,
@@ -647,7 +656,7 @@ export default function DiscoveredGovernmentJobsPage() {
             category: updateCategory,
             title,
             organization: details.department || sourceName,
-            exam_name: isAdmission ? sourceName : null,
+            exam_name: item.notice_category === 'admission' ? sourceName : null,
             state: sources.find((source) => source.id === item.source_id)?.state || 'All India',
             description,
             notice_date: toISODate(item.discovered_at),
@@ -700,6 +709,120 @@ export default function DiscoveredGovernmentJobsPage() {
     } finally {
       setBusyId(null);
     }
+  }
+
+  async function saveSource(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const client = supabase;
+    if (!client) return;
+
+    const name = sourceForm.source_name.trim();
+    const organization = sourceForm.organization.trim();
+    const sourceUrl = sourceForm.source_url.trim();
+    const interval = Number(sourceForm.check_interval_minutes);
+
+    if (!name || !organization) {
+      setErrorMessage('Source name and organisation are required.');
+      return;
+    }
+    if (!Number.isInteger(interval) || interval < 30 || interval > 43200) {
+      setErrorMessage('Check interval must be between 30 and 43,200 minutes.');
+      return;
+    }
+
+    let parsedUrl: URL;
+    try {
+      parsedUrl = new URL(sourceUrl);
+    } catch {
+      setErrorMessage('Enter a valid official source URL.');
+      return;
+    }
+    if (parsedUrl.protocol !== 'https:' || parsedUrl.username || parsedUrl.password) {
+      setErrorMessage('Only secure HTTPS URLs without embedded credentials are allowed.');
+      return;
+    }
+
+    setSourceBusyId(editingSourceId || 'new');
+    setErrorMessage('');
+    setMessage('');
+    try {
+      const payload = {
+        source_name: name,
+        organization,
+        source_url: parsedUrl.toString(),
+        source_type: sourceForm.source_type,
+        state: sourceForm.state.trim() || 'All India',
+        default_notice_category: sourceForm.default_notice_category,
+        check_interval_minutes: interval,
+        updated_at: new Date().toISOString(),
+      };
+      const result = editingSourceId
+        ? await client.from('government_job_sources').update(payload).eq('id', editingSourceId)
+        : await client.from('government_job_sources').insert({ ...payload, is_active: true });
+      if (result.error) throw new Error(result.error.message);
+
+      setMessage(editingSourceId ? 'Official source updated. New scans will use the updated settings.' : 'Official source added. It will be checked during the next collection.');
+      setSourceForm(emptySourceForm);
+      setEditingSourceId(null);
+      setSourceFormOpen(false);
+      await loadDiscoveries();
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : 'Could not save source.');
+    } finally {
+      setSourceBusyId(null);
+    }
+  }
+
+  function editSource(source: JobSource) {
+    setEditingSourceId(source.id);
+    setSourceForm({
+      source_name: source.source_name,
+      organization: source.organization,
+      source_url: source.source_url,
+      source_type: source.source_type,
+      state: source.state || 'All India',
+      default_notice_category: source.default_notice_category,
+      check_interval_minutes: String(source.check_interval_minutes),
+    });
+    setSourceFormOpen(true);
+    setErrorMessage('');
+    setMessage('');
+  }
+
+  async function toggleSource(source: JobSource) {
+    const client = supabase;
+    if (!client) return;
+    setSourceBusyId(source.id);
+    setErrorMessage('');
+    setMessage('');
+    const { error } = await client
+      .from('government_job_sources')
+      .update({ is_active: !source.is_active, updated_at: new Date().toISOString() })
+      .eq('id', source.id);
+    if (error) {
+      setErrorMessage('Could not update source status: ' + error.message);
+    } else {
+      setMessage(source.is_active ? 'Source paused. Existing discovered notices are preserved.' : 'Source activated for future collection.');
+      await loadDiscoveries();
+    }
+    setSourceBusyId(null);
+  }
+
+  async function removeCandidate(item: Discovery) {
+    const client = supabase;
+    if (!client || item.status === 'processing' || item.imported_job_id || item.imported_update_id) return;
+    if (!window.confirm('Remove this unimported candidate from the discovery queue? This does not delete any published job or career update.')) return;
+    setBusyId(item.id);
+    setErrorMessage('');
+    setMessage('');
+    const { error } = await client.from('government_job_discoveries').delete().eq('id', item.id);
+    if (error) {
+      setErrorMessage('Could not remove candidate: ' + error.message);
+    } else {
+      setMessage('Candidate removed from the discovery queue.');
+      await loadDiscoveries();
+    }
+    setBusyId(null);
   }
 
   // Change the category of a discovered notice.
