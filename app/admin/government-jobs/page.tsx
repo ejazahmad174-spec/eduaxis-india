@@ -349,7 +349,11 @@ export default function GovernmentJobsPage() {
             <div className="admin-kicker">EDUAXIS INDIA / ADMIN</div>
             <h1>Government Jobs</h1>
           </div>
-          <a className="admin-logout" href="/admin/dashboard">Back to Dashboard</a>
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+            <a className="admin-logout" href="/admin/government-jobs/discoveries">Review Automatic Discoveries</a>
+            <a className="admin-logout" href="/admin/government-jobs/sources">Manage Official Sources</a>
+            <a className="admin-logout" href="/admin/dashboard">Back to Dashboard</a>
+          </div>
         </header>
 
         <div style={{ padding: '25px 0' }}>
