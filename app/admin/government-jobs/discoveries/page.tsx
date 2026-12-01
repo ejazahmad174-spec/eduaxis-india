@@ -13,6 +13,7 @@ type NoticeCategory =
   | 'admit_card'
   | 'result_answer_key'
   | 'syllabus'
+  | 'admission'
   | 'other_update';
 
 type Discovery = {
@@ -52,6 +53,14 @@ type Discovery = {
 type JobSource = {
   id: string;
   source_name: string;
+  source_url: string;
+  state: string | null;
+  default_notice_category: NoticeCategory;
+  is_active: boolean;
+  check_interval_minutes: number;
+  last_checked_at: string | null;
+  last_success_at: string | null;
+  last_error: string | null;
 };
 
 const statusFilters = [
@@ -70,6 +79,7 @@ const categoryFilters = [
   { value: 'admit_card', label: 'Admit Cards' },
   { value: 'result_answer_key', label: 'Results & Answer Keys' },
   { value: 'syllabus', label: 'Syllabus' },
+  { value: 'admission', label: 'Admission & Entrance Exams' },
   { value: 'other_update', label: 'Other Updates' },
 ];
 
@@ -79,6 +89,7 @@ const categoryLabels: Record<NoticeCategory, string> = {
   admit_card: 'Admit Cards',
   result_answer_key: 'Results & Answer Keys',
   syllabus: 'Syllabus',
+  admission: 'Admission & Entrance Exams',
   other_update: 'Other Updates',
 };
 
@@ -91,6 +102,7 @@ const categoryColors: Record<
   admit_card: { background: '#f0eaff', color: '#6336a5' },
   result_answer_key: { background: '#fff4df', color: '#98620a' },
   syllabus: { background: '#e8f1fb', color: '#174a7c' },
+  admission: { background: '#fff4df', color: '#98620a' },
   other_update: { background: '#edf3f8', color: '#34536e' },
 };
 
@@ -146,7 +158,8 @@ export default function DiscoveredGovernmentJobsPage() {
 
       client
         .from('government_job_sources')
-        .select('id,source_name'),
+        .select('id,source_name,source_url,state,default_notice_category,is_active,check_interval_minutes,last_checked_at,last_success_at,last_error')
+        .order('source_name'),
     ]);
 
     if (discoveriesResult.error) {
@@ -192,7 +205,7 @@ export default function DiscoveredGovernmentJobsPage() {
         );
       }
 
-      const response = await fetch('/api/jobs/collect', {
+      const response = await fetch('/api/jobs/collect?force=1', {
         method: 'GET',
         headers: {
           Authorization: `Bearer ${session.access_token}`,
@@ -398,10 +411,10 @@ export default function DiscoveredGovernmentJobsPage() {
         const text = value.trim();
         if (!text) return null;
 
-        const isoMatch = text.match(/^(\\d{4})-(\\d{2})-(\\d{2})/);
+        const isoMatch = text.match(/^(\d{4})-(\d{2})-(\d{2})/);
         if (isoMatch) return `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`;
 
-        const indianMatch = text.match(/^(\\d{1,2})[/-](\\d{1,2})[/-](\\d{4})$/);
+        const indianMatch = text.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
         if (indianMatch) {
           return `${indianMatch[3]}-${indianMatch[2].padStart(2, '0')}-${indianMatch[1].padStart(2, '0')}`;
         }
@@ -418,7 +431,7 @@ export default function DiscoveredGovernmentJobsPage() {
 
       function toVacancyNumber(value: string | null | undefined): number | null {
         if (!value) return null;
-        const match = value.replace(/,/g, '').match(/\\d+/);
+        const match = value.replace(/,/g, '').match(/\d+/);
         if (!match) return null;
         const number = Number(match[0]);
         return Number.isSafeInteger(number) ? number : null;
@@ -445,16 +458,18 @@ export default function DiscoveredGovernmentJobsPage() {
       }`.toLowerCase();
 
       const isCancellation =
-        /\\b(cancelled|canceled|cancellation|corrigendum|withdrawn|postponed|rescheduled|extension|revised)\\b/i.test(
+        /\b(cancelled|canceled|cancellation|corrigendum|withdrawn|postponed|rescheduled|extension|revised)\b/i.test(
           searchableText
         );
       const isAdmitCard =
-        /\\b(admit card|hall ticket|call letter)\\b/i.test(searchableText);
+        /\b(admit card|hall ticket|call letter)\b/i.test(searchableText);
       const isResult =
-        /\\b(result|answer key|merit list|score card|scorecard)\\b/i.test(
+        /\b(result|answer key|merit list|score card|scorecard)\b/i.test(
           searchableText
         );
-      const isSyllabus = /\\b(syllabus|exam pattern)\\b/i.test(searchableText);
+      const isSyllabus = /\b(syllabus|exam pattern)\b/i.test(searchableText);
+      const isAdmission = item.notice_category === 'admission' ||
+        /admission|entrance|counselling|counseling|seat allotment|prospectus|scholarship|olympiad|nmms|deled|b\.ed|cet-bed|dcece|itic|aissee|jnvst|rimc|rms cet/i.test(searchableText);
       const isVacancy =
         item.notice_category === 'government_job' && !isCancellation;
 
@@ -583,6 +598,7 @@ export default function DiscoveredGovernmentJobsPage() {
           | 'admit_card'
           | 'result_answer_key'
           | 'syllabus'
+          | 'admission'
           | 'other_update' = 'other_update';
 
         if (isCancellation) {
@@ -593,6 +609,8 @@ export default function DiscoveredGovernmentJobsPage() {
           updateCategory = 'result_answer_key';
         } else if (isSyllabus || item.notice_category === 'syllabus') {
           updateCategory = 'syllabus';
+        } else if (isAdmission) {
+          updateCategory = 'admission';
         } else if (item.notice_category === 'recruitment_notice') {
           updateCategory = 'recruitment_notice';
         }
@@ -629,8 +647,8 @@ export default function DiscoveredGovernmentJobsPage() {
             category: updateCategory,
             title,
             organization: details.department || sourceName,
-            exam_name: null,
-            state: 'All India',
+            exam_name: isAdmission ? sourceName : null,
+            state: sources.find((source) => source.id === item.source_id)?.state || 'All India',
             description,
             notice_date: toISODate(item.discovered_at),
             event_date: toISODate(details.examination_date),
@@ -838,6 +856,63 @@ export default function DiscoveredGovernmentJobsPage() {
               ))}
             </div>
           )}
+
+          <section
+            style={{
+              background: '#fff',
+              border: '1px solid #dce5ec',
+              borderRadius: 10,
+              padding: 16,
+              margin: '20px 0',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+              <div>
+                <h3 style={{ margin: 0 }}>Official Source Health ({sources.length})</h3>
+                <p style={{ margin: '5px 0 0', color: '#647b91', fontSize: 12 }}>
+                  Daily automatic checks use each source's interval. Manual collection checks every active source.
+                </p>
+              </div>
+              <span style={{ color: '#647b91', fontSize: 12 }}>
+                {sources.filter((source) => source.is_active).length} active
+              </span>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(230px,1fr))', gap: 10, marginTop: 14 }}>
+              {sources.map((source) => (
+                <article key={source.id} style={{ border: '1px solid #e5edf3', borderRadius: 8, padding: 12, minWidth: 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
+                    <strong style={{ fontSize: 13, lineHeight: 1.45 }}>{source.source_name}</strong>
+                    <span style={{
+                      whiteSpace: 'nowrap',
+                      fontSize: 10,
+                      fontWeight: 800,
+                      padding: '4px 7px',
+                      borderRadius: 20,
+                      background: !source.is_active ? '#edf3f8' : source.last_error ? '#fff0f0' : source.last_success_at ? '#e5f8ef' : '#fff4df',
+                      color: !source.is_active ? '#526b80' : source.last_error ? '#ad3030' : source.last_success_at ? '#087443' : '#98620a',
+                    }}>
+                      {!source.is_active ? 'Paused' : source.last_error ? 'Needs attention' : source.last_success_at ? 'Healthy' : 'Not checked'}
+                    </span>
+                  </div>
+                  <div style={{ fontSize: 11, color: '#647b91', marginTop: 6, textTransform: 'capitalize' }}>
+                    {source.default_notice_category.replace(/_/g, ' ')} · every {source.check_interval_minutes} min
+                  </div>
+                  <div style={{ fontSize: 11, color: '#647b91', marginTop: 5 }}>
+                    Last checked: {formatDate(source.last_checked_at)}
+                  </div>
+                  {source.last_error && (
+                    <div style={{ color: '#a52626', fontSize: 11, marginTop: 7, lineHeight: 1.4 }}>
+                      {source.last_error}
+                    </div>
+                  )}
+                  <a href={source.source_url} target="_blank" rel="noreferrer" style={{ display: 'inline-block', marginTop: 8, color: '#175f9c', fontSize: 11, fontWeight: 700 }}>
+                    Open official source
+                  </a>
+                </article>
+              ))}
+            </div>
+          </section>
 
           <h3 style={{ marginTop: 25 }}>
             Filter by Status

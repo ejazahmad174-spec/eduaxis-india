@@ -3,16 +3,74 @@ import { isIP } from "node:net";
 import https from "node:https";
 import type { RequestOptions } from "node:https";
 
+// Approved official portals and the exam-specific institutional domains
+// already registered in government_job_sources. Keep this explicit: the
+// downloader validates every initial URL and redirect before opening a socket.
 const ALLOWED_ROOT_DOMAINS = [
   "bpsc.bihar.gov.in",
   "bssc.bihar.gov.in",
+  "bceceboard.bihar.gov.in",
+  "onlinebpsc.bihar.gov.in",
+  "scert.bihar.gov.in",
+  "upsconline.nic.in",
   "ctet.nic.in",
   "ssc.gov.in",
   "recruitment.ugc.ac.in",
   "upsc.gov.in",
+  "nta.gov.in",
+  "nta.nic.in",
+  "cbseitms.nic.in",
+  "cbseitms.rcil.gov.in",
+  "navodaya.gov.in",
+  "rimc.edu.in",
+  "olympiads.hbcse.tifr.res.in",
+  "iapt.org.in",
+  "jso.indapt.org.in",
+  "sofworld.org",
+  "biharboardonline.com",
+  "biharcetbed-brabu.in",
+  "bujhansi.ac.in",
+  "updeled.gov.in",
+  "natboard.edu.in",
+  "aiimsexams.ac.in",
+  "bsebdeled.com",
+  "nift.ac.in",
+  "allduniv.ac.in",
+  "bhu.ac.in",
+  "xatonline.in",
+  "snaptest.org",
+  "aima.in",
+  "atmaaims.com",
+  "mba.com",
+  "nationallawuniversitydelhi.in",
+  "bitsadmission.com",
+  "iimcat.ac.in",
+  "consortiumofnlus.ac.in",
+  "gate2027.iitm.ac.in",
+  "ibps.in",
+  "icai.org",
+  "icsi.edu",
+  "jam.iitkgp.ac.in",
+  "iimidr.ac.in",
+  "jeeadv.ac.in",
+  "jest.org.in",
+  "cetonline.karnataka.gov.in",
+  "mahacet.org",
+  "nata.in",
+  "nid.edu",
+  "sbi.bank.in",
+  "set-test.org",
+  "uceed.iitb.ac.in",
+  "viteee.vit.ac.in",
+  "wbjeeb.nic.in",
 ] as const;
 
-const ALLOWED_EXACT_HOSTS = ["cdnbbsr.s3waas.gov.in"] as const;
+// These hosts are known document/CDN endpoints linked from the official
+// portals above. They are exact-host exceptions, never wildcard domains.
+const ALLOWED_EXACT_HOSTS = [
+  "cdnbbsr.s3waas.gov.in",
+  "d16rxdsdysn1nu.cloudfront.net",
+] as const;
 
 const MAX_REDIRECTS = 5;
 const DEFAULT_TIMEOUT_MS = 15_000;
