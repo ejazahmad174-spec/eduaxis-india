@@ -615,7 +615,7 @@ export async function GET(request: Request) {
         .eq("id", source.id);
       if (updateError) throw new Error(updateError.message);
 
-      return { source: source.source_name, pages_checked: pagesChecked, found: links.length, pdfs_read: 0 };
+      return { source_id: source.id, source: source.source_name, pages_checked: pagesChecked, found: links.length, pdfs_read: 0 };
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unknown error";
       const checkedAt = new Date().toISOString();
@@ -624,7 +624,7 @@ export async function GET(request: Request) {
         .from("government_job_sources")
         .update({ last_checked_at: checkedAt, last_error: message.slice(0, 1000), updated_at: checkedAt })
         .eq("id", source.id);
-      return { source: source.source_name, pages_checked: 0, found: 0, pdfs_read: 0, error: message };
+      return { source_id: source.id, source: source.source_name, pages_checked: 0, found: 0, pdfs_read: 0, error: message };
     }
   });
 
