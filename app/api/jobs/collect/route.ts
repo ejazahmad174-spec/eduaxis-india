@@ -51,6 +51,21 @@ function getTargetPages(sourceUrl: string): string[] {
     return ["https://bssc.bihar.gov.in/NoticeBoard.htm"];
   }
 
+  if (hostname === "ssc.gov.in") {
+    return ["https://ssc.gov.in/home/notice-board"];
+  }
+
+  if (hostname === "upsc.gov.in") {
+    return [
+      "https://www.upsc.gov.in/advertisements/",
+      "https://www.upsc.gov.in/vacancies-in-upsc/",
+    ];
+  }
+
+  if (hostname === "ctet.nic.in") {
+    return [sourceUrl, "https://ctet.nic.in/documents/"];
+  }
+
   if (hostname === "nta.gov.in" || hostname === "nta.nic.in") {
     return [
       "https://www.nta.gov.in/notices/",
@@ -219,7 +234,7 @@ async function fetchPage(url: string): Promise<string> {
     maxBytes: 2_000_000,
     timeoutMs: 8_000,
     accept: "text/html,application/xhtml+xml",
-    userAgent: "EduAxisIndiaJobCollector/4.0",
+    userAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 EduAxisIndiaJobCollector/4.1",
   });
 
   if (response.status < 200 || response.status >= 300) {
@@ -534,15 +549,24 @@ export async function GET(request: Request) {
       const pageResults = await Promise.allSettled(
         targetPages.map(async (pageUrl) => ({ pageUrl, html: await fetchPage(pageUrl) }))
       );
+      const pageErrors: string[] = [];
       for (const pageResult of pageResults) {
-        if (pageResult.status !== "fulfilled") continue;
+        if (pageResult.status !== "fulfilled") {
+          pageErrors.push(pageResult.reason instanceof Error ? pageResult.reason.message : "Unknown page error");
+          continue;
+        }
         pagesChecked++;
         const links = findRecruitmentLinks(pageResult.value.html, pageResult.value.pageUrl);
         for (const link of links) {
           if (!allLinks.has(link.url)) allLinks.set(link.url, link);
         }
       }
-      if (pagesChecked === 0) throw new Error("All configured pages failed to load.");
+      if (pagesChecked === 0) {
+        throw new Error(
+          "All configured pages failed to load: " +
+          pageErrors.slice(0, 3).join("; ").slice(0, 850)
+        );
+      }
 
       // Inspect one notice-detail page per source for a PDF attachment. The
       // discovered page itself is retained even when its attachment is absent.
