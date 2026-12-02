@@ -1,0 +1,29 @@
+# Public Free Content and Secure Paid Access
+
+## Supabase Auth setup required for guest mock-test attempts
+
+The application uses Supabase Anonymous Sign-Ins only when a visitor starts a free mock test. Published test instructions and the test catalogue remain public.
+
+Before enabling this in production:
+
+1. In Supabase Dashboard, open **Authentication → Settings** and enable **Allow anonymous sign-ins**.
+2. Configure Auth CAPTCHA protection with Cloudflare Turnstile. Use the matching Turnstile secret in Supabase Auth.
+3. Add the Turnstile **site key** to Vercel as `NEXT_PUBLIC_TURNSTILE_SITE_KEY`. It is a public site key, not a secret. Set it for Preview and Production environments.
+4. Verify a free test can be started with no existing account and that the CAPTCHA is required. Verify paid checkout returns HTTP 403 for an anonymous session.
+5. Keep the Supabase anonymous-sign-in rate limit enabled and review Auth users for anonymous account abuse.
+
+If the site key or Auth configuration is missing, the free-test start flow fails closed rather than creating an unprotected guest identity.
+
+## Guest session limitations
+
+A guest account is temporary and tied to the current browser session. If the visitor signs out, clears browser data, or switches devices, the guest account and its test history cannot be recovered. This change does not merge guest attempts into an existing permanent student account.
+
+## Free course database policy
+
+Migration `20261202145000_public_free_course_content.sql` adds public SELECT access for published lessons and resources when the parent course is explicitly marked free or has a zero price. Existing paid-course preview and enrollment policies remain in place.
+
+Apply this migration to the Supabase database as part of the reviewed deployment. It is intentionally not applied directly to production by this code change.
+
+## Paid access enforcement
+
+The mock-test, study-material, and course order/verification APIs reject anonymous users. Paid course resource downloads require a permanent account and active enrollment unless the parent course is free. Premium study-material files remain in the private storage bucket and are served through purchase-verified, short-lived signed URLs.
