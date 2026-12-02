@@ -12,7 +12,7 @@ Before enabling this in production:
 4. Verify a free test can be started with no existing account and that the CAPTCHA is required. Verify paid checkout returns HTTP 403 for an anonymous session.
 5. Keep the Supabase anonymous-sign-in rate limit enabled and review Auth users for anonymous account abuse.
 
-If the site key or Auth configuration is missing, the free-test start flow fails closed rather than creating an unprotected guest identity.
+At the time of this review, `NEXT_PUBLIC_TURNSTILE_SITE_KEY` was not present in the Vercel project environment. Add the site key before testing guest test starts. If the site key or Auth configuration is missing, the free-test start flow fails closed rather than creating an unprotected guest identity.
 
 ## Guest session limitations
 
