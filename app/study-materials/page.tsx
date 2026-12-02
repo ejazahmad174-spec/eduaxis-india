@@ -580,7 +580,7 @@ export default function StudyMaterialsPage() {
         </div>
 
         {loading && (
-          <div className="empty-state">Checking login and loading study materials...</div>
+          <div className="empty-state">Loading published study materials...</div>
         )}
 
         {error && (
