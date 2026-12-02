@@ -8,11 +8,27 @@ Before enabling this in production:
 
 1. In Supabase Dashboard, open **Authentication → Settings** and enable **Allow anonymous sign-ins**.
 2. Configure Auth CAPTCHA protection with Cloudflare Turnstile. Use the matching Turnstile secret in Supabase Auth.
-3. Add the Turnstile **site key** to Vercel as `NEXT_PUBLIC_TURNSTILE_SITE_KEY`. It is a public site key, not a secret. Set it for Preview and Production environments.
+3. Add the Turnstile **site key** to Vercel as `NEXT_PUBLIC_TURNSTILE_SITE_KEY`. It is a public site key, not a secret. Start with the Preview environment and verify the preview widget before adding it to Production.
 4. Verify a free test can be started with no existing account and that the CAPTCHA is required. Verify paid checkout returns HTTP 403 for an anonymous session.
 5. Keep the Supabase anonymous-sign-in rate limit enabled and review Auth users for anonymous account abuse.
 
 At the time of this review, `NEXT_PUBLIC_TURNSTILE_SITE_KEY` was not present in the Vercel project environment. Add the site key before testing guest test starts. If the site key or Auth configuration is missing, the free-test start flow fails closed rather than creating an unprotected guest identity.
+
+## Existing email/password Auth form compatibility
+
+The shared `components/auth/AuthTurnstile.tsx` widget is used by student, author, and administrator sign-in; student and author registration; and student password recovery. When `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is configured, these forms require a completed Turnstile token and pass it to the matching Supabase Auth operation. The widget is not rendered when the public site key is absent.
+
+**Important rollout constraint:** the Vercel Preview and Production environments currently share `NEXT_PUBLIC_SUPABASE_URL`, so they use the same Supabase Auth project. Supabase Auth CAPTCHA configuration is project-wide, not Preview-only. Do not enable CAPTCHA in Supabase until the updated auth forms are deployed to Production and `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is configured for the Production deployment. Otherwise existing live login, registration, or password-recovery requests may be rejected for missing CAPTCHA tokens.
+
+Safe rollout sequence:
+
+1. Add the site key to Vercel **Preview** only and test the widget plus the existing login/registration flows on Preview.
+2. Review and merge the code change; allow Vercel to deploy the updated auth forms to Production.
+3. Add the site key to Vercel **Production** and redeploy Production so the live forms render Turnstile.
+4. Confirm the Turnstile widget's allowed hostnames include `eduaxisindia.com`, `www.eduaxisindia.com`, and the exact hostname of the Preview deployment being tested.
+5. Only then configure the Turnstile secret and enable Supabase Auth CAPTCHA. Immediately test student login, student signup, author login/signup, admin login, password recovery, and guest free-test start.
+
+Do not use the Turnstile secret in Vercel client-side variables. Only the public site key belongs in `NEXT_PUBLIC_TURNSTILE_SITE_KEY`; the secret belongs in Supabase Auth CAPTCHA settings.
 
 ## Guest session limitations
 
