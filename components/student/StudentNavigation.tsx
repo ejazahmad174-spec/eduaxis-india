@@ -51,7 +51,7 @@ export default function StudentNavigation() {
         .maybeSingle();
       if (!active) return;
       const name = data?.full_name || user.user_metadata?.full_name || user.email?.split('@')[0] || 'Student';
-      setShortName(String(name).trim().split(/\\s+/)[0] || 'Student');
+      setShortName(String(name).trim().split(/\s+/)[0] || 'Student');
     }
 
     if (!supabase) {
