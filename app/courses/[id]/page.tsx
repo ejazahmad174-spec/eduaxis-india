@@ -359,6 +359,13 @@ export default function CourseDetailPage() {
       return;
     }
 
+    const { data: currentUserData, error: currentUserError } = await supabase.auth.getUser();
+    if (currentUserError || !currentUserData.user || currentUserData.user.is_anonymous) {
+      window.location.href =
+        `/student/login?next=${encodeURIComponent(`/courses/${courseId}`)}`;
+      return;
+    }
+
     if (isEnrolled) {
       setMessage('You are already enrolled in this course.');
       return;
