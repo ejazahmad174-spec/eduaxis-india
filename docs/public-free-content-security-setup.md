@@ -27,3 +27,13 @@ Apply this migration to the Supabase database as part of the reviewed deployment
 ## Paid access enforcement
 
 The mock-test, study-material, and course order/verification APIs reject anonymous users. Paid course resource downloads require a permanent account and active enrollment unless the parent course is free. Premium study-material files remain in the private storage bucket and are served through purchase-verified, short-lived signed URLs.
+
+## Existing Supabase security-advisor findings reviewed
+
+- **Leaked password protection is disabled.** Enable it under Supabase Auth password security settings before production rollout.
+- The advisor reports exposed `SECURITY DEFINER` functions. The inspected admin test-create/delete functions check the caller's `profiles.role = 'admin'`; answer-save/start/submit functions check `auth.uid()` and attempt ownership. These checks should remain in place.
+- `public.handle_new_user()` is a trigger-only profile creation function. The included migration revokes direct `EXECUTE` from client roles while the existing auth.users trigger remains.
+- `public.is_admin()` is callable by client roles because RLS policies use it; it returns only whether the current caller is an admin. Do not use client-editable user metadata for role authorization.
+- Six refund/admin ledger tables have RLS enabled without client policies. They are intentionally service-role-only; keep service-role keys server-side.
+
+Re-run Supabase Security Advisors after the migration is applied and review any new findings.
