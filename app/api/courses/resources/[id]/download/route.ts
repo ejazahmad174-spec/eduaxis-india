@@ -145,6 +145,10 @@ export async function GET(
         return response('Resource is not available.', 403);
       }
 
+      if (resource.access_level !== 'free' && resource.access_level !== 'paid') {
+        return response('Invalid resource access setting.', 403);
+      }
+
       const courseIsFree = course.is_free === true || (course.price !== null && Number(course.price) === 0);
 
       if (resource.access_level === 'paid' && !courseIsFree) {
@@ -163,8 +167,6 @@ export async function GET(
         if (!enrollment) {
           return response('An active course enrolment is required.', 403);
         }
-      } else if (resource.access_level !== 'free' && !courseIsFree) {
-        return response('Invalid resource access setting.', 403);
       }
     }
 
