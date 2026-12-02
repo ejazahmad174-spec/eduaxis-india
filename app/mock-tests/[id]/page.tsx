@@ -66,6 +66,7 @@ type MockTestPreview = {
   instructions_hi?: string | null;
   instructions_ur?: string | null;
   exam_category: string;
+  access_type: string;
   duration_minutes: number | null;
   total_marks: number | null;
   negative_marking: number;
@@ -100,6 +101,20 @@ type ExamResult = {
 
 type ReviewFilter = "all" | "correct" | "incorrect" | "unanswered";
 type StoredExamUi = { current?: number; marked?: string[]; visited?: string[] };
+
+declare global {
+  interface Window {
+    turnstile?: {
+      render: (container: HTMLElement, options: {
+        sitekey: string;
+        callback: (token: string) => void;
+        "expired-callback"?: () => void;
+        "error-callback"?: () => void;
+      }) => string;
+      reset: (widgetId?: string) => void;
+    };
+  }
+}
 
 const optionKeys: OptionKey[] = ["A", "B", "C", "D"];
 const emptyOptions: ExamOptions = { A: "", B: "", C: "", D: "" };
@@ -300,6 +315,11 @@ export default function MockTestExamPage() {
   const [saveError, setSaveError] = useState(false);
   const [savingQuestionIds, setSavingQuestionIds] = useState<string[]>([]);
   const [authChecking, setAuthChecking] = useState(true);
+  const [requiresGuestCaptcha, setRequiresGuestCaptcha] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState("");
+  const [captchaError, setCaptchaError] = useState("");
+  const captchaContainerRef = useRef<HTMLDivElement>(null);
+  const captchaWidgetRef = useRef<string | null>(null);
   const [timeTakenSeconds, setTimeTakenSeconds] = useState(0);
   const [reviewFilter, setReviewFilter] = useState<ReviewFilter>("all");
   const [expandedReviewIds, setExpandedReviewIds] = useState<string[]>([]);
@@ -331,16 +351,14 @@ export default function MockTestExamPage() {
         }
         return;
       }
-      const { data, error: authError } = await supabase.auth.getUser();
+      // Test instructions are public. A guest identity is created only when
+      // the visitor starts a free test, not just to browse the preview.
       if (!active) return;
-      if (authError || !data.user) {
-        const nextPath = window.location.pathname + window.location.search;
-        window.location.replace("/student/login?next=" + encodeURIComponent(nextPath));
-        return;
-      }
+      const { data: authData } = await supabase.auth.getUser();
+      if (!active) return;
       const { data: testPreview, error: previewError } = await supabase
         .from("mock_tests")
-        .select("title,title_hi,title_ur,instructions,instructions_hi,instructions_ur,exam_category,duration_minutes,total_marks,negative_marking")
+        .select("title,title_hi,title_ur,instructions,instructions_hi,instructions_ur,exam_category,access_type,duration_minutes,total_marks,negative_marking")
         .eq("id", testId)
         .eq("status", "published")
         .maybeSingle();
@@ -355,6 +373,10 @@ export default function MockTestExamPage() {
         const typedPreview = testPreview as MockTestPreview;
         setPreview(typedPreview);
         setLanguage(getDefaultLanguage(typedPreview.exam_category));
+        setRequiresGuestCaptcha(Boolean(
+          typedPreview.access_type === "free" &&
+          (!authData.user || authData.user.is_anonymous)
+        ));
       }
 
       setPreviewLoading(false);
@@ -364,17 +386,87 @@ export default function MockTestExamPage() {
     return () => { active = false; };
   }, [testId]);
 
+  useEffect(() => {
+    if (!requiresGuestCaptcha || !captchaContainerRef.current) return;
+    const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+    if (!siteKey) {
+      setCaptchaError("Free test guest access needs CAPTCHA setup. Please try again later.");
+      return;
+    }
+
+    let cancelled = false;
+    const renderWidget = () => {
+      if (cancelled || !window.turnstile || !captchaContainerRef.current || captchaWidgetRef.current) return;
+      captchaWidgetRef.current = window.turnstile.render(captchaContainerRef.current, {
+        sitekey: siteKey,
+        callback: (token) => {
+          setCaptchaToken(token);
+          setCaptchaError("");
+        },
+        "expired-callback": () => setCaptchaToken(""),
+        "error-callback": () => {
+          setCaptchaToken("");
+          setCaptchaError("CAPTCHA verification failed. Please retry.");
+        },
+      });
+    };
+
+    if (window.turnstile) {
+      renderWidget();
+    } else {
+      const existingScript = document.querySelector<HTMLScriptElement>('script[src*="challenges.cloudflare.com/turnstile"]');
+      if (existingScript) {
+        existingScript.addEventListener("load", renderWidget, { once: true });
+      } else {
+        const script = document.createElement("script");
+        script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+        script.async = true;
+        script.defer = true;
+        script.onload = renderWidget;
+        script.onerror = () => setCaptchaError("CAPTCHA could not load. Please refresh and try again.");
+        document.head.appendChild(script);
+      }
+    }
+
+    return () => {
+      cancelled = true;
+      if (captchaWidgetRef.current && window.turnstile) {
+        window.turnstile.reset(captchaWidgetRef.current);
+      }
+      captchaWidgetRef.current = null;
+      setCaptchaToken("");
+    };
+  }, [requiresGuestCaptcha]);
+
   const startExam = async () => {
     if (!supabase || loading) return;
     setLoading(true);
     setError("");
     try {
       const { data: auth } = await supabase.auth.getUser();
-      if (!auth.user) {
+      let currentUser = auth.user;
+
+      if (!currentUser && preview?.access_type === "free") {
+        if (!captchaToken) {
+          throw new Error("Please complete the CAPTCHA before starting a free test.");
+        }
+        const { data: guestData, error: guestError } = await supabase.auth.signInAnonymously({
+          options: { captchaToken },
+        });
+        if (guestError || !guestData.user) {
+          throw new Error("Free test guest access is not enabled. Please enable Supabase Anonymous Sign-Ins and CAPTCHA.");
+        }
+        currentUser = guestData.user;
+        setRequiresGuestCaptcha(false);
+        setCaptchaToken("");
+      }
+
+      if (!currentUser || (preview?.access_type === "paid" && currentUser.is_anonymous)) {
         const nextPath = window.location.pathname + window.location.search;
         window.location.href = "/student/login?next=" + encodeURIComponent(nextPath);
         return;
       }
+
       const { data, error: startError } = await supabase.rpc("start_mock_test", {
         p_mock_test_id: testId,
       });
@@ -826,8 +918,15 @@ export default function MockTestExamPage() {
             <ul className="ea-exam-instruction-list">
               {t.instructionsList.map((instruction, index) => <li key={index}>{instruction}</li>)}
             </ul>
+            {requiresGuestCaptcha && (
+              <div style={{ margin: "16px 0" }}>
+                <p>Please verify that you are human to start this free test.</p>
+                <div ref={captchaContainerRef} />
+                {captchaError && <div className="ea-exam-error" role="alert">{captchaError}</div>}
+              </div>
+            )}
             {error && <div className="ea-exam-error" role="alert">{error}</div>}
-            <button type="button" className="ea-exam-primary" onClick={startExam} disabled={loading}>{loading ? t.starting : t.start}</button>
+            <button type="button" className="ea-exam-primary" onClick={startExam} disabled={loading || (requiresGuestCaptcha && !captchaToken)}>{loading ? t.starting : t.start}</button>
           </section>
         </div>
       </main>

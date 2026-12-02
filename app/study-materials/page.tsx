@@ -80,20 +80,11 @@ export default function StudyMaterialsPage() {
         return;
       }
 
-      // Check student authentication before loading any materials.
-      const {
-        data: { user },
-        error: authError,
-      } = await supabase.auth.getUser();
-
+      // Published free and premium material listings are public. Only account-
+      // specific QA status and purchase entitlements require a permanent user.
+      const { data: authData, error: authError } = await supabase.auth.getUser();
       if (!active) return;
-
-      if (authError || !user) {
-        router.replace(
-          `/student/login?next=${encodeURIComponent('/study-materials')}`
-        );
-        return;
-      }
+      const user = authError ? null : authData.user;
 
       const [freeResult, premiumResult] = await Promise.all([
         supabase
@@ -102,7 +93,6 @@ export default function StudyMaterialsPage() {
           .eq('status', 'published')
           .eq('access_type', 'free')
           .order('created_at', { ascending: false }),
-
         supabase
           .from('study_materials')
           .select('id, title, description, exam_category, subject, class_level, access_type, price')
@@ -112,39 +102,6 @@ export default function StudyMaterialsPage() {
       ]);
 
       if (!active) return;
-
-      // Resolve the student-specific payment mode before showing purchase buttons.
-      // Fail closed: a status error must not expose a live checkout to the QA account.
-      try {
-        const { data: sessionData } = await supabase.auth.getSession();
-        const accessToken = sessionData.session?.access_token;
-        if (!accessToken) throw new Error('Student session could not be read.');
-
-        const qaResponse = await fetch('/api/study-materials/test-status', {
-          method: 'GET',
-          headers: { Authorization: `Bearer ${accessToken}` },
-          cache: 'no-store',
-        });
-        const qaData = await qaResponse.json();
-        if (!qaResponse.ok) throw new Error(qaData.error || 'QA checkout status could not be checked.');
-
-        if (!active) return;
-        setIsQaAccount(Boolean(qaData.isQaAccount));
-        setQaCheckoutEnabled(Boolean(qaData.isQaAccount && qaData.enabled && qaData.webhookReady));
-        setQaPurchasedMaterials(Array.isArray(qaData.purchases) ? qaData.purchases : []);
-      } catch (qaStatusError) {
-        if (!active) return;
-        setIsQaAccount(null);
-        setQaCheckoutEnabled(false);
-        setError(
-          qaStatusError instanceof Error
-            ? qaStatusError.message
-            : 'Purchase options could not be verified. Please refresh the page.'
-        );
-      }
-
-      if (!active) return;
-
       if (freeResult.error || premiumResult.error) {
         setError('Unable to load study materials. Please try again later.');
       } else {
@@ -152,30 +109,58 @@ export default function StudyMaterialsPage() {
         setPremiumMaterials((premiumResult.data || []) as Material[]);
       }
 
-      const [purchaseResult, paidOrderResult] = await Promise.all([
-        supabase
-          .from('study_material_purchases')
-          .select('study_material_id,payment_order_id')
-          .eq('user_id', user.id),
-        supabase
-          .from('study_material_payment_orders')
-          .select('id,study_material_id')
-          .eq('user_id', user.id)
-          .eq('status', 'paid')
-          .not('razorpay_payment_id', 'is', null),
-      ]);
+      if (user && !user.is_anonymous) {
+        // Fail closed for the special QA checkout, but do not block public
+        // learning resources if QA status is temporarily unavailable.
+        try {
+          const { data: sessionData } = await supabase.auth.getSession();
+          const accessToken = sessionData.session?.access_token;
+          if (!accessToken) throw new Error('Student session could not be read.');
+          const qaResponse = await fetch('/api/study-materials/test-status', {
+            method: 'GET',
+            headers: { Authorization: `Bearer ${accessToken}` },
+            cache: 'no-store',
+          });
+          const qaData = await qaResponse.json();
+          if (!qaResponse.ok) throw new Error(qaData.error || 'QA checkout status could not be checked.');
+          if (!active) return;
+          setIsQaAccount(Boolean(qaData.isQaAccount));
+          setQaCheckoutEnabled(Boolean(qaData.isQaAccount && qaData.enabled && qaData.webhookReady));
+          setQaPurchasedMaterials(Array.isArray(qaData.purchases) ? qaData.purchases : []);
+        } catch {
+          if (!active) return;
+          setIsQaAccount(false);
+          setQaCheckoutEnabled(false);
+        }
 
-      if (!active) return;
-
-      if (purchaseResult.error || paidOrderResult.error) {
-        setError('Unable to load your premium PDF purchases. Please refresh the page.');
+        const [purchaseResult, paidOrderResult] = await Promise.all([
+          supabase
+            .from('study_material_purchases')
+            .select('study_material_id,payment_order_id')
+            .eq('user_id', user.id),
+          supabase
+            .from('study_material_payment_orders')
+            .select('id,study_material_id')
+            .eq('user_id', user.id)
+            .eq('status', 'paid')
+            .not('razorpay_payment_id', 'is', null),
+        ]);
+        if (!active) return;
+        if (purchaseResult.error || paidOrderResult.error) {
+          setMessage('Your premium purchase status could not be checked. Please log in again or refresh.');
+        } else {
+          const paidOrderIds = new Set((paidOrderResult.data || []).map((item) => item.id));
+          setPurchasedMaterials(
+            (purchaseResult.data || [])
+              .filter((item) => paidOrderIds.has(item.payment_order_id))
+              .map((item) => item.study_material_id)
+          );
+        }
       } else {
-        const paidOrderIds = new Set((paidOrderResult.data || []).map((item) => item.id));
-        setPurchasedMaterials(
-          (purchaseResult.data || [])
-            .filter((item) => paidOrderIds.has(item.payment_order_id))
-            .map((item) => item.study_material_id)
-        );
+        setIsQaAccount(false);
+        setQaCheckoutEnabled(false);
+        setPurchasedMaterials([]);
+        setQaPurchasedMaterials([]);
       }
 
       setLoading(false);
@@ -194,7 +179,7 @@ export default function StudyMaterialsPage() {
 
     setMessage('');
     const { data: authData, error: authError } = await client.auth.getUser();
-    if (authError || !authData.user) {
+    if (authError || !authData.user || authData.user.is_anonymous) {
       router.replace(`/student/login?next=${encodeURIComponent('/study-materials')}`);
       return;
     }
@@ -290,7 +275,7 @@ export default function StudyMaterialsPage() {
 
     setMessage('');
     const { data: authData, error: authError } = await client.auth.getUser();
-    if (authError || !authData.user) {
+    if (authError || !authData.user || authData.user.is_anonymous) {
       router.replace(`/student/login?next=${encodeURIComponent('/study-materials')}`);
       return;
     }
@@ -595,7 +580,7 @@ export default function StudyMaterialsPage() {
         </div>
 
         {loading && (
-          <div className="empty-state">Checking login and loading study materials...</div>
+          <div className="empty-state">Loading published study materials...</div>
         )}
 
         {error && (

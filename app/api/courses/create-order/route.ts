@@ -53,6 +53,11 @@ export async function POST(request: Request) {
       );
     }
 
+    // Guest sessions may try free content, but must not create or verify paid orders.
+    if (userData.user.is_anonymous) {
+      return NextResponse.json({ error: "Please use a permanent student account to make a purchase." }, { status: 403 });
+    }
+
     const body = await request.json();
     const courseId = body.courseId;
 
@@ -75,7 +80,7 @@ export async function POST(request: Request) {
     // Fetch published course and authoritative price.
     const { data: course, error: courseError } = await adminClient
       .from("courses")
-      .select("id, title, price, status")
+      .select("id, title, price, is_free, status")
       .eq("id", courseId)
       .single();
 
@@ -89,7 +94,7 @@ export async function POST(request: Request) {
     // Course price is authoritative. Do not rely on is_free.
     const price = Number(course.price);
 
-    if (!Number.isFinite(price) || price <= 0) {
+    if (course.is_free === true || !Number.isFinite(price) || price <= 0) {
       return NextResponse.json(
         { error: "This course is free or has no valid payment price." },
         { status: 400 }

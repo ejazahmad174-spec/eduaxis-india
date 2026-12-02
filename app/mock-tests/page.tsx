@@ -86,7 +86,8 @@ export default function StudentMockTestsPage() {
         return;
       }
 
-      // Require student login before loading mock tests.
+      // Published test listings are public. Account-specific purchase history
+      // is loaded only for permanent students below.
       const {
         data: authData,
         error: authError,
@@ -94,15 +95,7 @@ export default function StudentMockTestsPage() {
 
       if (!active) return;
 
-      const user = authData.user;
-
-      if (authError || !user) {
-        router.replace(
-          `/student/login?next=${encodeURIComponent("/mock-tests")}`
-        );
-        return;
-      }
-
+      const user = authError ? null : authData.user;
 
       const { data, error: testError } = await supabase
         .from("mock_tests")
@@ -121,6 +114,13 @@ export default function StudentMockTestsPage() {
       }
 
       setTests((data || []) as MockTest[]);
+
+      if (!user || user.is_anonymous) {
+        setPurchasedTests([]);
+        setPurchasedBundles([]);
+        setLoading(false);
+        return;
+      }
 
       const [purchaseResult, paidOrderResult] = await Promise.all([
         supabase
@@ -181,7 +181,7 @@ export default function StudentMockTestsPage() {
     const { data: authData, error: authError } =
       await supabase.auth.getUser();
 
-    if (authError || !authData.user) {
+    if (authError || !authData.user || authData.user.is_anonymous) {
       router.replace(
         `/student/login?next=${encodeURIComponent("/mock-tests")}`
       );
@@ -385,7 +385,7 @@ export default function StudentMockTestsPage() {
 
     setMessage("");
     const { data: authData, error: authError } = await supabase.auth.getUser();
-    if (authError || !authData.user) {
+    if (authError || !authData.user || authData.user.is_anonymous) {
       router.replace(`/student/login?next=${encodeURIComponent("/mock-tests")}`);
       return;
     }
@@ -543,7 +543,7 @@ export default function StudentMockTestsPage() {
           </div>
 
           {message && <div className={styles.alert}>{message}</div>}
-          {loading && <div className={styles.loading}>Checking your account and loading test series...</div>}
+          {loading && <div className={styles.loading}>Loading published mock test series...</div>}
           {error && <div className={styles.alert + " " + styles.error}>Unable to load mock tests: {error}</div>}
 
           {!loading && !error && (

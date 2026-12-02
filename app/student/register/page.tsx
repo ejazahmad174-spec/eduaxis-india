@@ -4,6 +4,7 @@ import { useState, FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
+import AuthTurnstile from '@/components/auth/AuthTurnstile';
 
 export default function StudentRegisterPage() {
   const router = useRouter();
@@ -14,6 +15,9 @@ export default function StudentRegisterPage() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
+  const captchaSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+  const [captchaToken, setCaptchaToken] = useState('');
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -33,12 +37,18 @@ export default function StudentRegisterPage() {
       return;
     }
 
+    if (captchaSiteKey && !captchaToken) {
+      setErrorMessage('Please complete the CAPTCHA before creating your account.');
+      return;
+    }
+
     setBusy(true);
     try {
       const { data, error } = await supabase.auth.signUp({
         email: email.trim().toLowerCase(),
         password,
         options: {
+          captchaToken: captchaSiteKey ? captchaToken : undefined,
           data: { full_name: fullName.trim() },
         },
       });
@@ -57,6 +67,10 @@ export default function StudentRegisterPage() {
       setErrorMessage(error instanceof Error ? error.message : 'Registration could not be completed. Please try again.');
     } finally {
       setBusy(false);
+      if (captchaSiteKey) {
+        setCaptchaToken('');
+        setCaptchaResetKey((key) => key + 1);
+      }
     }
   }
 
@@ -102,6 +116,7 @@ export default function StudentRegisterPage() {
               <label htmlFor="confirm-password" style={{ display: 'block', fontWeight: 650, marginBottom: 7 }}>Confirm password</label>
               <input id="confirm-password" type="password" autoComplete="new-password" required minLength={8} value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} placeholder="Enter the password again" style={inputStyle} />
             </div>
+            <AuthTurnstile onToken={setCaptchaToken} resetKey={captchaResetKey} />
             <button type="submit" disabled={busy} style={{ border: 0, borderRadius: 9, padding: 14, background: '#102d49', color: '#fff', fontWeight: 750, fontSize: 15, cursor: busy ? 'wait' : 'pointer' }}>
               {busy ? 'Creating account…' : 'Create Student Account'}
             </button>

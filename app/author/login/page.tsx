@@ -5,6 +5,7 @@ import { useState, FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
+import AuthTurnstile from '@/components/auth/AuthTurnstile';
 
 export default function AuthorLoginPage() {
   const router = useRouter();
@@ -14,12 +15,19 @@ export default function AuthorLoginPage() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const captchaSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+  const [captchaToken, setCaptchaToken] = useState('');
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setLoading(true);
     setMessage('');
     setError('');
+    if (captchaSiteKey && !captchaToken) {
+      setError('Please complete the CAPTCHA before signing in.');
+      return;
+    }
+    setLoading(true);
 
     if (!supabase) {
       setError('Login service is temporarily unavailable.');
@@ -32,6 +40,7 @@ export default function AuthorLoginPage() {
         await supabase.auth.signInWithPassword({
           email: email.trim().toLowerCase(),
           password,
+          options: { captchaToken: captchaSiteKey ? captchaToken : undefined },
         });
 
       if (loginError) throw loginError;
@@ -102,6 +111,10 @@ export default function AuthorLoginPage() {
       setError(err.message || 'Login failed. Please try again.');
     } finally {
       setLoading(false);
+      if (captchaSiteKey) {
+        setCaptchaToken('');
+        setCaptchaResetKey((key) => key + 1);
+      }
     }
   }
 
@@ -150,6 +163,7 @@ export default function AuthorLoginPage() {
             required
           />
 
+          <AuthTurnstile onToken={setCaptchaToken} resetKey={captchaResetKey} />
           <button type="submit" disabled={loading}>
             {loading ? 'Signing In...' : 'Sign In →'}
           </button>

@@ -29,6 +29,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Your login session is invalid." }, { status: 401 });
     }
 
+    // Guest sessions may try free content, but must not create or verify paid orders.
+    if (userData.user.is_anonymous) {
+      return NextResponse.json({ error: "Please use a permanent student account to make a purchase." }, { status: 403 });
+    }
+
     const body = await request.json();
     const orderId = body.razorpay_order_id;
     const paymentId = body.razorpay_payment_id;

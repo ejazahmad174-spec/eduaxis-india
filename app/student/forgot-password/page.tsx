@@ -2,12 +2,16 @@
 import { useState, FormEvent } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
+import AuthTurnstile from '@/components/auth/AuthTurnstile';
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
+  const captchaSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+  const [captchaToken, setCaptchaToken] = useState('');
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -17,10 +21,14 @@ export default function ForgotPasswordPage() {
       setErrorMessage('The password recovery service is not configured. Please try again later.');
       return;
     }
+    if (captchaSiteKey && !captchaToken) {
+      setErrorMessage('Please complete the CAPTCHA before requesting a password reset.');
+      return;
+    }
     setBusy(true);
     try {
       const redirectTo = `${window.location.origin}/student/update-password`;
-      const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo });
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo, captchaToken: captchaSiteKey ? captchaToken : undefined });
       if (error) throw error;
       setMessage('If an account exists for this email address, a password reset link will be sent. Please check your inbox and spam folder.');
       setEmail('');
@@ -28,6 +36,10 @@ export default function ForgotPasswordPage() {
       setErrorMessage(error instanceof Error ? error.message : 'We could not send the reset email. Please try again.');
     } finally {
       setBusy(false);
+      if (captchaSiteKey) {
+        setCaptchaToken('');
+        setCaptchaResetKey((key) => key + 1);
+      }
     }
   }
 
@@ -51,6 +63,7 @@ export default function ForgotPasswordPage() {
               <label htmlFor="email" style={{ display: 'block', fontWeight: 650, marginBottom: 7 }}>Registered email address</label>
               <input id="email" type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" style={inputStyle} />
             </div>
+            <AuthTurnstile onToken={setCaptchaToken} resetKey={captchaResetKey} />
             <button type="submit" disabled={busy} style={{ border: 0, borderRadius: 9, padding: 14, background: '#102d49', color: '#fff', fontWeight: 750, fontSize: 15, cursor: busy ? 'wait' : 'pointer' }}>
               {busy ? 'Sending reset link…' : 'Send Password Reset Link'}
             </button>

@@ -4,6 +4,7 @@
 import { useState, FormEvent } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
+import AuthTurnstile from '@/components/auth/AuthTurnstile';
 
 export default function AuthorRegisterPage() {
   const [fullName, setFullName] = useState('');
@@ -16,6 +17,9 @@ export default function AuthorRegisterPage() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const captchaSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+  const [captchaToken, setCaptchaToken] = useState('');
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -38,6 +42,11 @@ export default function AuthorRegisterPage() {
       return;
     }
 
+    if (captchaSiteKey && !captchaToken) {
+      setError('Please complete the CAPTCHA before submitting your author application.');
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -45,6 +54,7 @@ export default function AuthorRegisterPage() {
         email: email.trim().toLowerCase(),
         password,
         options: {
+          captchaToken: captchaSiteKey ? captchaToken : undefined,
           data: {
             full_name: fullName.trim(),
             account_type: 'author',
@@ -96,6 +106,10 @@ export default function AuthorRegisterPage() {
       setError(err.message || 'Something went wrong. Please try again.');
     } finally {
       setLoading(false);
+      if (captchaSiteKey) {
+        setCaptchaToken('');
+        setCaptchaResetKey((key) => key + 1);
+      }
     }
   }
 
@@ -189,6 +203,7 @@ export default function AuthorRegisterPage() {
             required
           />
 
+          <AuthTurnstile onToken={setCaptchaToken} resetKey={captchaResetKey} />
           <button type="submit" disabled={loading}>
             {loading ? 'Submitting Application...' : 'Register as an Author →'}
           </button>

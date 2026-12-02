@@ -359,6 +359,13 @@ export default function CourseDetailPage() {
       return;
     }
 
+    const { data: currentUserData, error: currentUserError } = await supabase.auth.getUser();
+    if (currentUserError || !currentUserData.user || currentUserData.user.is_anonymous) {
+      window.location.href =
+        `/student/login?next=${encodeURIComponent(`/courses/${courseId}`)}`;
+      return;
+    }
+
     if (isEnrolled) {
       setMessage('You are already enrolled in this course.');
       return;
@@ -645,7 +652,7 @@ export default function CourseDetailPage() {
   function formatPrice() {
     if (!course) return '';
 
-    if (Number(course.price || 0) <= 0) {
+    if (course.is_free === true || Number(course.price || 0) <= 0) {
       return 'FREE';
     }
 
@@ -1109,7 +1116,7 @@ export default function CourseDetailPage() {
                   <strong>{formatPrice()}</strong>
                 </div>
 
-                {Number(course.price || 0) > 0 ? (
+                {!course.is_free && Number(course.price || 0) > 0 ? (
                   isEnrolled ? (
                     <div className="studentEnrolledTag">
                       ✓ Already Enrolled
@@ -1279,9 +1286,9 @@ export default function CourseDetailPage() {
                                                         </span>
                                                       )}
 
-                                                      {lesson.is_free_preview ? (
+                                                      {lesson.is_free_preview || course.is_free === true || Number(course.price || 0) === 0 ? (
                                                         <span className="studentSmallTag studentFreeTag">
-                                                          FREE PREVIEW
+                                                          {course.is_free === true || Number(course.price || 0) === 0 ? 'FREE COURSE' : 'FREE PREVIEW'}
                                                         </span>
                                                       ) : (
                                                         <span className="studentSmallTag studentPaidTag">

@@ -54,6 +54,11 @@ export async function POST(request: Request) {
       );
     }
 
+    // Guest sessions may try free content, but must not create or verify paid orders.
+    if (userData.user.is_anonymous) {
+      return NextResponse.json({ error: "Please use a permanent student account to make a purchase." }, { status: 403 });
+    }
+
     const body = await request.json();
     if (body.bundleExamCategory != null && body.mockTestId != null) {
       return NextResponse.json(
