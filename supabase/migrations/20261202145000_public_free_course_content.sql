@@ -39,3 +39,7 @@ USING (
       AND (c.is_free IS TRUE OR c.price = 0)
   )
 );
+
+-- This function is intended to run only as the auth.users insert trigger.
+-- Prevent direct RPC invocation by public client roles.
+REVOKE EXECUTE ON FUNCTION public.handle_new_user() FROM PUBLIC, anon, authenticated;
