@@ -1286,9 +1286,9 @@ export default function CourseDetailPage() {
                                                         </span>
                                                       )}
 
-                                                      {lesson.is_free_preview ? (
+                                                      {lesson.is_free_preview || course.is_free === true || Number(course.price || 0) === 0 ? (
                                                         <span className="studentSmallTag studentFreeTag">
-                                                          FREE PREVIEW
+                                                          {course.is_free === true || Number(course.price || 0) === 0 ? 'FREE COURSE' : 'FREE PREVIEW'}
                                                         </span>
                                                       ) : (
                                                         <span className="studentSmallTag studentPaidTag">
