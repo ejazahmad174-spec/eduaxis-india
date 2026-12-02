@@ -48,6 +48,7 @@ export async function GET(
       : null;
 
     let userId: string | null = null;
+    let userIsAnonymous = false;
 
     if (token) {
       const authClient = createClient(supabaseUrl, anonKey, {
@@ -61,6 +62,7 @@ export async function GET(
 
       if (!error && data.user) {
         userId = data.user.id;
+        userIsAnonymous = Boolean(data.user.is_anonymous);
       }
     }
 
@@ -112,7 +114,7 @@ export async function GET(
 
     const { data: course } = await adminClient
       .from('courses')
-      .select('id, status')
+      .select('id, status, price, is_free')
       .eq('id', mapping.course_id)
       .maybeSingle();
 
@@ -143,9 +145,11 @@ export async function GET(
         return response('Resource is not available.', 403);
       }
 
-      if (resource.access_level === 'paid') {
-        if (!userId) {
-          return response('Please log in and enrol in this course.', 401);
+      const courseIsFree = course.is_free === true || Number(course.price) === 0;
+
+      if (resource.access_level === 'paid' && !courseIsFree) {
+        if (!userId || userIsAnonymous) {
+          return response('Please log in with a permanent account and enrol in this course.', 401);
         }
 
         const { data: enrollment } = await adminClient
@@ -159,7 +163,7 @@ export async function GET(
         if (!enrollment) {
           return response('An active course enrolment is required.', 403);
         }
-      } else if (resource.access_level !== 'free') {
+      } else if (resource.access_level !== 'free' && !courseIsFree) {
         return response('Invalid resource access setting.', 403);
       }
     }
