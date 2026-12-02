@@ -353,6 +353,7 @@ export default function MockTestExamPage() {
       }
       // Test instructions are public. A guest identity is created only when
       // the visitor starts a free test, not just to browse the preview.
+      if (!active) return;
       const { data: authData } = await supabase.auth.getUser();
       if (!active) return;
       const { data: testPreview, error: previewError } = await supabase
