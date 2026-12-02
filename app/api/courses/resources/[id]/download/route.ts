@@ -145,7 +145,7 @@ export async function GET(
         return response('Resource is not available.', 403);
       }
 
-      const courseIsFree = course.is_free === true || Number(course.price) === 0;
+      const courseIsFree = course.is_free === true || (course.price !== null && Number(course.price) === 0);
 
       if (resource.access_level === 'paid' && !courseIsFree) {
         if (!userId || userIsAnonymous) {
