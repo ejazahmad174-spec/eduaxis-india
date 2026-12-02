@@ -275,7 +275,7 @@ export default function StudyMaterialsPage() {
 
     setMessage('');
     const { data: authData, error: authError } = await client.auth.getUser();
-    if (authError || !authData.user) {
+    if (authError || !authData.user || authData.user.is_anonymous) {
       router.replace(`/student/login?next=${encodeURIComponent('/study-materials')}`);
       return;
     }
