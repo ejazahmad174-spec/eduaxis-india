@@ -1147,10 +1147,15 @@ This permanently deletes the test and its attached questions. Tests with student
 
       <section className="card">
         <h2>Existing Mock Tests</h2>
+        <p className="muted">
+          Showing tests for: <strong>{examCategory}</strong>
+        </p>
 
-        {tests.length === 0 && <p>No tests created yet.</p>}
+        {tests.filter((test) => test.exam_category === examCategory).length === 0 && (
+          <p>No mock tests have been created for this test series yet.</p>
+        )}
 
-        {tests.map((test) => (
+        {tests.filter((test) => test.exam_category === examCategory).map((test) => (
           <div key={test.id} style={{ borderBottom: "1px solid #ddd", padding: "12px 0" }}>
             <strong>{
               getQuestionLanguageMode(test.exam_category) === "urdu"
