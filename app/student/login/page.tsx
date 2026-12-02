@@ -5,6 +5,7 @@ import { useState, FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
+import AuthTurnstile from '@/components/auth/AuthTurnstile';
 
 export default function StudentLoginPage() {
   const router = useRouter();
@@ -12,6 +13,9 @@ export default function StudentLoginPage() {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const captchaSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+  const [captchaToken, setCaptchaToken] = useState('');
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
 
   function getReturnPath() {
     const params = new URLSearchParams(window.location.search);
@@ -39,12 +43,18 @@ export default function StudentLoginPage() {
       return;
     }
 
+    if (captchaSiteKey && !captchaToken) {
+      setErrorMessage('Please complete the CAPTCHA before signing in.');
+      return;
+    }
+
     setBusy(true);
 
     try {
       const { error } = await supabase.auth.signInWithPassword({
         email: email.trim().toLowerCase(),
         password,
+        options: { captchaToken: captchaSiteKey ? captchaToken : undefined },
       });
 
       if (error) throw error;
@@ -61,6 +71,10 @@ export default function StudentLoginPage() {
       );
     } finally {
       setBusy(false);
+      if (captchaSiteKey) {
+        setCaptchaToken('');
+        setCaptchaResetKey((key) => key + 1);
+      }
     }
   }
 
@@ -109,6 +123,7 @@ export default function StudentLoginPage() {
               </Link>
             </div>
 
+            <AuthTurnstile onToken={setCaptchaToken} resetKey={captchaResetKey} />
             <button type="submit" disabled={busy} style={{ border: 0, borderRadius: 9, padding: 14, background: '#102d49', color: '#fff', fontWeight: 750, fontSize: 15, cursor: busy ? 'wait' : 'pointer' }}>
               {busy ? 'Signing in…' : 'Student Login'}
             </button>
