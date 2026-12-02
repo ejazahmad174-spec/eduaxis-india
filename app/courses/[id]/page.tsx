@@ -652,7 +652,7 @@ export default function CourseDetailPage() {
   function formatPrice() {
     if (!course) return '';
 
-    if (Number(course.price || 0) <= 0) {
+    if (course.is_free === true || Number(course.price || 0) <= 0) {
       return 'FREE';
     }
 
@@ -1116,7 +1116,7 @@ export default function CourseDetailPage() {
                   <strong>{formatPrice()}</strong>
                 </div>
 
-                {Number(course.price || 0) > 0 ? (
+                {!course.is_free && Number(course.price || 0) > 0 ? (
                   isEnrolled ? (
                     <div className="studentEnrolledTag">
                       ✓ Already Enrolled
