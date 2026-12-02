@@ -17,25 +17,59 @@ export default function StudentNavigation() {
   const router = useRouter();
   const pathname = usePathname();
   const [shortName, setShortName] = useState('Student');
+  const [authState, setAuthState] = useState<'loading' | 'signed-out' | 'anonymous' | 'authenticated'>('loading');
   const [signingOut, setSigningOut] = useState(false);
 
   useEffect(() => {
     let active = true;
-    async function loadName() {
-      if (!supabase) return;
-      const { data: authData } = await supabase.auth.getUser();
-      if (!authData.user || !active) return;
-      const { data } = await supabase
+
+    type NavUser = {
+      id: string;
+      is_anonymous?: boolean;
+      user_metadata?: { full_name?: string };
+      email?: string;
+    };
+
+    async function updateUser(user: NavUser | null) {
+      if (!active) return;
+      if (!user) {
+        setAuthState('signed-out');
+        setShortName('Student');
+        return;
+      }
+      if (user.is_anonymous) {
+        setAuthState('anonymous');
+        setShortName('Guest');
+        return;
+      }
+
+      setAuthState('authenticated');
+      const { data } = await supabase!
         .from('profiles')
         .select('full_name')
-        .eq('id', authData.user.id)
+        .eq('id', user.id)
         .maybeSingle();
       if (!active) return;
-      const name = data?.full_name || authData.user.user_metadata?.full_name || authData.user.email?.split('@')[0] || 'Student';
+      const name = data?.full_name || user.user_metadata?.full_name || user.email?.split('@')[0] || 'Student';
       setShortName(String(name).trim().split(/\s+/)[0] || 'Student');
     }
-    loadName();
-    return () => { active = false; };
+
+    if (!supabase) {
+      setAuthState('signed-out');
+      return () => { active = false; };
+    }
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      void updateUser((session?.user as NavUser | undefined) ?? null);
+    });
+    void supabase.auth.getSession().then(({ data }) => {
+      void updateUser((data.session?.user as NavUser | undefined) ?? null);
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
   async function handleSignOut() {
@@ -58,18 +92,26 @@ export default function StudentNavigation() {
         <div className="student-shell-brand">
           <div>
             <Link href="/student/dashboard" className="student-shell-brand-name">EduAxis <span>India</span></Link>
-            <div className="student-shell-greeting">Hello, {shortName}</div>
+            <div className="student-shell-greeting">
+              {authState === 'authenticated' ? `Hello, ${shortName}` : authState === 'anonymous' ? 'Guest mode' : 'Welcome'}
+            </div>
           </div>
         </div>
         <nav className="student-shell-links" aria-label="Student navigation">
           {studentLinks.map((item) => (
             <Link key={item.href} href={item.href} aria-current={pathname === item.href ? 'page' : undefined} className={pathname === item.href ? 'active' : ''}>{item.label}</Link>
           ))}
-          <Link href="/student/profile" aria-current={pathname === '/student/profile' ? 'page' : undefined} className={pathname === '/student/profile' ? 'active' : ''}>My Profile</Link>
+          {authState === 'authenticated' && (
+            <Link href="/student/profile" aria-current={pathname === '/student/profile' ? 'page' : undefined} className={pathname === '/student/profile' ? 'active' : ''}>My Profile</Link>
+          )}
         </nav>
-        <button type="button" className="student-shell-logout" onClick={handleSignOut} disabled={signingOut}>
-          {signingOut ? 'Signing out…' : 'Logout'}
-        </button>
+        {authState === 'authenticated' ? (
+          <button type="button" className="student-shell-logout" onClick={handleSignOut} disabled={signingOut}>
+            {signingOut ? 'Signing out…' : 'Logout'}
+          </button>
+        ) : (
+          <Link href="/student/login" className="student-shell-login">Login</Link>
+        )}
       </div>
       <style jsx>{`
         .student-shell-header { background:#102b46; color:#fff; padding:12px 4%; box-shadow:0 3px 14px rgba(16,43,70,.12); }
@@ -83,9 +125,9 @@ export default function StudentNavigation() {
         .student-shell-links a { color:#e8f1f6; text-decoration:none; font-size:13px; font-weight:650; padding:10px 12px; border-radius:7px; white-space:nowrap; }
         .student-shell-links a:hover,.student-shell-links a.active { background:rgba(255,255,255,.14); color:#fff; }
         
-        .student-shell-logout { border:1px solid rgba(255,255,255,.55); background:#fff; color:#102b46; border-radius:8px; padding:9px 13px; font-size:13px; font-weight:750; cursor:pointer; }
+        .student-shell-logout,.student-shell-login { border:1px solid rgba(255,255,255,.55); background:#fff; color:#102b46; border-radius:8px; padding:9px 13px; font-size:13px; font-weight:750; cursor:pointer; text-decoration:none; white-space:nowrap; }
         .student-shell-logout:disabled { opacity:.65; cursor:wait; }
-        @media(max-width:760px) { .student-shell-inner { align-items:flex-start; } .student-shell-links { order:3; width:100%; justify-content:flex-start; } .student-shell-links a { padding:8px; } .student-shell-logout { margin-left:auto; } }
+        @media(max-width:760px) { .student-shell-inner { align-items:flex-start; } .student-shell-links { order:3; width:100%; justify-content:flex-start; } .student-shell-links a { padding:8px; } .student-shell-logout,.student-shell-login { margin-left:auto; } }
       `}</style>
     </header>
   );
