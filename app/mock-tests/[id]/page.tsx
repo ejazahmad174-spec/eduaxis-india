@@ -66,6 +66,7 @@ type MockTestPreview = {
   instructions_hi?: string | null;
   instructions_ur?: string | null;
   exam_category: string;
+  access_type: string;
   duration_minutes: number | null;
   total_marks: number | null;
   negative_marking: number;
@@ -331,16 +332,13 @@ export default function MockTestExamPage() {
         }
         return;
       }
-      const { data, error: authError } = await supabase.auth.getUser();
+      // Test instructions are public. A guest identity is created only when
+      // the visitor starts a free test, not just to browse the preview.
+      const { data: authData } = await supabase.auth.getUser();
       if (!active) return;
-      if (authError || !data.user) {
-        const nextPath = window.location.pathname + window.location.search;
-        window.location.replace("/student/login?next=" + encodeURIComponent(nextPath));
-        return;
-      }
       const { data: testPreview, error: previewError } = await supabase
         .from("mock_tests")
-        .select("title,title_hi,title_ur,instructions,instructions_hi,instructions_ur,exam_category,duration_minutes,total_marks,negative_marking")
+        .select("title,title_hi,title_ur,instructions,instructions_hi,instructions_ur,exam_category,access_type,duration_minutes,total_marks,negative_marking")
         .eq("id", testId)
         .eq("status", "published")
         .maybeSingle();
@@ -370,11 +368,22 @@ export default function MockTestExamPage() {
     setError("");
     try {
       const { data: auth } = await supabase.auth.getUser();
-      if (!auth.user) {
+      let currentUser = auth.user;
+
+      if (!currentUser && preview?.access_type === "free") {
+        const { data: guestData, error: guestError } = await supabase.auth.signInAnonymously();
+        if (guestError || !guestData.user) {
+          throw new Error("Free test guest access is not enabled yet. Please try again later or contact support.");
+        }
+        currentUser = guestData.user;
+      }
+
+      if (!currentUser || (preview?.access_type === "paid" && currentUser.is_anonymous)) {
         const nextPath = window.location.pathname + window.location.search;
         window.location.href = "/student/login?next=" + encodeURIComponent(nextPath);
         return;
       }
+
       const { data, error: startError } = await supabase.rpc("start_mock_test", {
         p_mock_test_id: testId,
       });
