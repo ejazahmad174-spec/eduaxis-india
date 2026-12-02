@@ -543,7 +543,7 @@ export default function StudentMockTestsPage() {
           </div>
 
           {message && <div className={styles.alert}>{message}</div>}
-          {loading && <div className={styles.loading}>Checking your account and loading test series...</div>}
+          {loading && <div className={styles.loading}>Loading published mock test series...</div>}
           {error && <div className={styles.alert + " " + styles.error}>Unable to load mock tests: {error}</div>}
 
           {!loading && !error && (
