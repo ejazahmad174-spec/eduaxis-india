@@ -373,10 +373,10 @@ export default function MockTestExamPage() {
         const typedPreview = testPreview as MockTestPreview;
         setPreview(typedPreview);
         setLanguage(getDefaultLanguage(typedPreview.exam_category));
-        setRequiresGuestCaptcha(
+        setRequiresGuestCaptcha(Boolean(
           typedPreview.access_type === "free" &&
           (!authData.user || authData.user.is_anonymous)
-        );
+        ));
       }
 
       setPreviewLoading(false);
