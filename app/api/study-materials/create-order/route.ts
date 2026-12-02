@@ -30,6 +30,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Your login session is invalid. Please log in again." }, { status: 401 });
     }
 
+    // Guest sessions may try free content, but must not create or verify paid orders.
+    if (userData.user.is_anonymous) {
+      return NextResponse.json({ error: "Please use a permanent student account to make a purchase." }, { status: 403 });
+    }
+
     const body = await request.json();
     const materialId = body.materialId;
     if (typeof materialId !== "string" || !UUID_RE.test(materialId)) {
