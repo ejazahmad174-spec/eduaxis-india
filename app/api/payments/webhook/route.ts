@@ -9,11 +9,11 @@ export const runtime = "nodejs";
 
 export async function POST(request: Request) {
   try {
-    const webhookSecret = process.env.RAZORPAY_MOCK_TEST_WEBHOOK_SECRET;
+    const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET;
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    const razorpayKeyId = process.env.RAZORPAY_MOCK_TEST_KEY_ID;
-    const razorpayKeySecret = process.env.RAZORPAY_MOCK_TEST_KEY_SECRET;
+    const razorpayKeyId = process.env.RAZORPAY_KEY_ID;
+    const razorpayKeySecret = process.env.RAZORPAY_KEY_SECRET;
 
     if (
       !webhookSecret ||
