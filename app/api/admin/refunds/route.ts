@@ -150,6 +150,15 @@ function paymentConfig(category: RefundCategory) {
     return { keyId: qa.keyId, keySecret: qa.keySecret, mode: "test" as const };
   }
 
+  if (category === "mock_test") {
+    const keyId = process.env.RAZORPAY_MOCK_TEST_KEY_ID || "";
+    const keySecret = process.env.RAZORPAY_MOCK_TEST_KEY_SECRET || "";
+    if (!keyId.startsWith("rzp_live_") || !keySecret) {
+      throw new Error("Mock-test Live Razorpay credentials are unavailable or are not Live Mode credentials.");
+    }
+    return { keyId, keySecret, mode: "live" as const };
+  }
+
   const keyId = process.env.RAZORPAY_KEY_ID || "";
   const keySecret = process.env.RAZORPAY_KEY_SECRET || "";
   if (!keyId.startsWith("rzp_live_") || !keySecret) {
