@@ -91,7 +91,7 @@ export default function StudentNavigation() {
       <div className="student-shell-inner">
         <div className="student-shell-brand">
           <div>
-            <Link href="/student/dashboard" className="student-shell-brand-name">EduAxis <span>India</span></Link>
+            <Link href={authState === 'authenticated' ? '/student/dashboard' : '/'} className="student-shell-brand-name">EduAxis <span>India</span></Link>
             <div className="student-shell-greeting">
               {authState === 'authenticated' ? `Hello, ${shortName}` : authState === 'anonymous' ? 'Guest mode' : 'Welcome'}
             </div>
