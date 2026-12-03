@@ -126,7 +126,7 @@ export default function Home() {
     async function checkStudentSession() {
       if (!supabase) return;
       const { data: authData } = await supabase.auth.getUser();
-      if (!authData.user || !active) return;
+      if (!authData.user || authData.user.is_anonymous || !active) return;
       const { data } = await supabase.from('profiles').select('full_name').eq('id', authData.user.id).maybeSingle();
       if (!active) return;
       const name = data?.full_name || authData.user.user_metadata?.full_name || authData.user.email?.split('@')[0] || 'Student';

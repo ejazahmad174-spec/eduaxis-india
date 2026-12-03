@@ -140,6 +140,12 @@ export default function StudentDashboardPage() {
       }
 
       const user = authData.user;
+      // Anonymous sessions are only for guest mock-test attempts, not student accounts.
+      if (user.is_anonymous) {
+        router.replace('/student/login');
+        return;
+      }
+
       const { data: profileData, error: profileError } = await supabase
         .from('profiles')
         .select('full_name, email, role')
