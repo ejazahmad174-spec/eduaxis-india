@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Author Login | EduAxis India",
+  title: "Author Login",
   robots: { index: false, follow: true },
   alternates: { canonical: "/author/login" },
 };
