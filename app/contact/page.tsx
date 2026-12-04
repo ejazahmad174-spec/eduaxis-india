@@ -5,6 +5,7 @@ import PublicInfoPage from "@/components/PublicInfoPage";
 export const metadata: Metadata = {
   title: "Contact Us",
   description: "Contact the EduAxis India team with questions, suggestions or feedback.",
+  alternates: { canonical: "/contact" },
 };
 
 export default function ContactPage() {
