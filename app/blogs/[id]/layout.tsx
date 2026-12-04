@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { supabase } from "@/lib/supabase";
 
-type Props = { children: React.ReactNode; params: Promise<{ id: string }> };
+type RouteProps = { params: Promise<{ id: string }> };
+type LayoutProps = { children: React.ReactNode };
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params }: RouteProps): Promise<Metadata> {
   const { id } = await params;
   const baseUrl = "https://eduaxisindia.com";
   const fallback: Metadata = {
@@ -16,7 +17,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   const { data: article } = await supabase
     .from("blog_articles")
-    .select("title, slug, excerpt, content, language, category, featured_image_url, author_name, published_at")
+    .select("title, slug, excerpt, content, featured_image_url, author_name, published_at")
     .eq("slug", id)
     .eq("status", "published")
     .maybeSingle();
@@ -54,6 +55,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default function BlogArticleLayout({ children }: Props) {
+export default function BlogArticleLayout({ children }: LayoutProps) {
   return children;
 }
