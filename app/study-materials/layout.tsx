@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Free & Premium Study Materials, Notes and PDFs",
+  title: "Free Study Materials, Notes & Exam PDFs",
   description:
-    "Access exam-focused study materials, subject notes and downloadable PDFs for school, board and competitive examinations.",
+    "Access free and premium study materials, subject notes and downloadable PDFs for BSEB board exams and competitive examinations.",
   alternates: { canonical: "/study-materials" },
   openGraph: {
-    title: "Free & Premium Study Materials, Notes and PDFs | EduAxis India",
+    title: "Free Study Materials, Notes & Exam PDFs | EduAxis India",
     description:
-      "Explore useful study notes, PDFs and subject-wise resources for exam preparation.",
+      "Explore subject-wise notes, exam preparation resources and downloadable study PDFs.",
     url: "https://eduaxisindia.com/study-materials",
     type: "website",
   },

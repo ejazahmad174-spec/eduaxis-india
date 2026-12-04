@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Online Courses for Students & Competitive Exams",
+  title: "Online Courses for School & Competitive Exams",
   description:
-    "Explore structured online courses, subject-wise learning and exam preparation resources for school students and competitive examination aspirants.",
+    "Explore subject-wise online courses for school students and competitive exam preparation, with structured lessons and learning resources.",
   alternates: { canonical: "/courses" },
   openGraph: {
-    title: "Online Courses for Students & Competitive Exams | EduAxis India",
+    title: "Online Courses for School & Competitive Exams | EduAxis India",
     description:
-      "Discover structured learning courses for academic and competitive examinations.",
+      "Discover structured subject learning and examination preparation courses.",
     url: "https://eduaxisindia.com/courses",
     type: "website",
   },

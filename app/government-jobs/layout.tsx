@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Latest Government Jobs in India | Recruitment Notifications",
+  title: "Bihar & India Government Jobs – Latest Recruitment",
   description:
-    "Find the latest central and state government job notifications, Bihar recruitment, teaching jobs, eligibility, vacancies, important dates and official application links.",
+    "Find the latest Bihar and central government jobs, teaching recruitment, vacancies, eligibility, application dates and official notification links.",
   alternates: { canonical: "/government-jobs" },
   openGraph: {
-    title: "Latest Government Jobs in India | EduAxis India",
+    title: "Bihar & India Government Jobs – Latest Recruitment | EduAxis India",
     description:
-      "Explore verified government recruitment notifications, eligibility details, vacancies and application dates.",
+      "Check government job notifications, teaching vacancies, eligibility and official application details.",
     url: "https://eduaxisindia.com/government-jobs",
     type: "website",
   },
