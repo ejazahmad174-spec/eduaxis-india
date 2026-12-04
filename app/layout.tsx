@@ -3,7 +3,7 @@ import GoogleAnalytics from '../components/GoogleAnalytics';
 import './globals.css';
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://eduaxisindia.com'),
+  metadataBase: new URL('https://www.eduaxisindia.com'),
   title: {
     default: 'EduAxis India: Bihar Exam Preparation, Jobs & Study Resources',
     template: '%s | EduAxis India',
@@ -50,18 +50,18 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
               "@graph": [
                 {
                   "@type": "EducationalOrganization",
-                  "@id": "https://eduaxisindia.com/#organization",
+                  "@id": "https://www.eduaxisindia.com/#organization",
                   "name": "EduAxis India",
-                  "url": "https://eduaxisindia.com",
+                  "url": "https://www.eduaxisindia.com",
                   "description": "Educational resources, exam preparation, online courses and government job updates.",
                   "email": "eduaxisindiateam@gmail.com"
                 },
                 {
                   "@type": "WebSite",
-                  "@id": "https://eduaxisindia.com/#website",
-                  "url": "https://eduaxisindia.com",
+                  "@id": "https://www.eduaxisindia.com/#website",
+                  "url": "https://www.eduaxisindia.com",
                   "name": "EduAxis India",
-                  "publisher": { "@id": "https://eduaxisindia.com/#organization" },
+                  "publisher": { "@id": "https://www.eduaxisindia.com/#organization" },
                   "inLanguage": "en-IN"
                 }
               ]
