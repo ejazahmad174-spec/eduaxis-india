@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { supabase } from "@/lib/supabase";
 
-type Props = { children: React.ReactNode; params: Promise<{ id: string }> };
+type RouteProps = { params: Promise<{ id: string }> };
+type LayoutProps = { children: React.ReactNode };
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params }: RouteProps): Promise<Metadata> {
   const { id } = await params;
   const baseUrl = "https://eduaxisindia.com";
   const fallback: Metadata = {
@@ -12,11 +13,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     robots: { index: false, follow: true },
   };
 
-  if (!supabase || !/^\\d+$/.test(id)) return fallback;
+  if (!supabase || !/^\d+$/.test(id)) return fallback;
 
   const { data: job } = await supabase
     .from("government_jobs")
-    .select("id, title, organization, post_name, state, qualification, vacancies, last_date, status, last_verified_at")
+    .select("id, title, organization, post_name, state, qualification, vacancies, last_date, status")
     .eq("id", Number(id))
     .in("status", ["published", "closed"])
     .maybeSingle();
@@ -31,7 +32,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     job.qualification,
     job.last_date ? `Last date: ${job.last_date}` : null,
     "Check eligibility and official application details on EduAxis India.",
-  ].filter(Boolean).join(" - ").replace(/\\s+/g, " ").slice(0, 160);
+  ].filter(Boolean).join(" - ").replace(/\s+/g, " ").slice(0, 160);
   const canonical = `${baseUrl}/government-jobs/${job.id}`;
   const isOpen = job.status === "published";
 
@@ -51,6 +52,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default function GovernmentJobLayout({ children }: Props) {
+export default function GovernmentJobLayout({ children }: LayoutProps) {
   return children;
 }
