@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Latest Recruitment, Admit Card, Result & Career Updates",
+  title: "Recruitment Notices, Admit Cards & Results",
   description:
-    "Find the latest recruitment notices, government job updates, admit cards, examination results, answer keys and education career notifications.",
+    "Get the latest recruitment notices, Bihar job updates, admit cards, exam results, answer keys and education career notifications.",
   alternates: { canonical: "/career-updates" },
   openGraph: {
-    title: "Latest Recruitment, Admit Card, Result & Career Updates | EduAxis India",
+    title: "Recruitment Notices, Admit Cards & Results | EduAxis India",
     description:
-      "Follow verified recruitment notifications, admit cards, results and career updates.",
+      "Follow recruitment announcements, admit cards, examination results and career updates.",
     url: "https://eduaxisindia.com/career-updates",
     type: "website",
   },
