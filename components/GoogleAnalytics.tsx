@@ -8,6 +8,7 @@ declare global {
   interface Window {
     dataLayer: unknown[];
     gtag: (...args: unknown[]) => void;
+    __eduAxisGaInitialized?: boolean;
   }
 }
 
@@ -17,7 +18,20 @@ export default function GoogleAnalytics() {
   const pathname = usePathname();
 
   useEffect(() => {
-    if (!GA_ID || typeof window.gtag !== 'function') return;
+    if (!GA_ID) return;
+
+    window.dataLayer = window.dataLayer || [];
+    window.gtag =
+      window.gtag ||
+      function (...args: unknown[]) {
+        window.dataLayer.push(args);
+      };
+
+    if (!window.__eduAxisGaInitialized) {
+      window.gtag('js', new Date());
+      window.gtag('config', GA_ID, { send_page_view: false });
+      window.__eduAxisGaInitialized = true;
+    }
 
     window.gtag('event', 'page_view', {
       page_path: pathname,
@@ -29,19 +43,9 @@ export default function GoogleAnalytics() {
   if (!GA_ID) return null;
 
   return (
-    <>
-      <Script
-        src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`}
-        strategy="afterInteractive"
-      />
-      <Script id="google-analytics-init" strategy="afterInteractive">
-        {`
-          window.dataLayer = window.dataLayer || [];
-          window.gtag = function(){window.dataLayer.push(arguments);};
-          window.gtag('js', new Date());
-          window.gtag('config', '${GA_ID}', { send_page_view: false });
-        `}
-      </Script>
-    </>
+    <Script
+      src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`}
+      strategy="afterInteractive"
+    />
   );
 }
