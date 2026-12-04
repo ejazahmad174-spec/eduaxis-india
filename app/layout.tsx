@@ -23,11 +23,9 @@ export const metadata: Metadata = {
   authors: [{ name: 'EduAxis India' }],
   creator: 'EduAxis India',
   publisher: 'EduAxis India',
-  alternates: { canonical: '/' },
   openGraph: {
     type: 'website',
     locale: 'en_IN',
-    url: 'https://eduaxisindia.com',
     siteName: 'EduAxis India',
     title: 'EduAxis India: Bihar Exam Preparation, Jobs & Study Resources',
     description:
