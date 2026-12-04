@@ -96,7 +96,7 @@ function parseArticleContent(content: string): ContentBlock[] {
 
 
 type BlogArticlePageProps = {
-  params: Promise<{ id: string }> | { id: string };
+  params: Promise<{ id: string }>;
 };
 
 async function getPublishedArticle(slug: string): Promise<Article | null> {
@@ -119,7 +119,7 @@ async function getPublishedArticle(slug: string): Promise<Article | null> {
 
 function articleDescription(article: Article): string {
   const source = article.excerpt || article.content || "";
-  const cleaned = source.replace(/\\s+/g, " ").trim();
+  const cleaned = source.replace(/\s+/g, " ").trim();
   return cleaned.length > 160 ? cleaned.slice(0, 157).trimEnd() + "..." : cleaned;
 }
 
