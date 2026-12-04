@@ -1,9 +1,9 @@
-'use client';
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import Link from "next/link";
+import { supabase } from "@/lib/supabase";
 
-import { useEffect, useState } from 'react';
-import { useParams } from 'next/navigation';
-import Link from 'next/link';
-import { supabase } from '@/lib/supabase';
+export const revalidate = 300;
 
 type Article = {
   id: string;
@@ -94,128 +94,76 @@ function parseArticleContent(content: string): ContentBlock[] {
   return blocks;
 }
 
-export default function BlogArticlePage() {
-  const params = useParams<{ id: string }>();
-  const slug = params?.id;
 
-  const [article, setArticle] = useState<Article | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [notFound, setNotFound] = useState(false);
+type BlogArticlePageProps = {
+  params: Promise<{ id: string }> | { id: string };
+};
 
-  useEffect(() => {
-    let isActive = true;
+async function getPublishedArticle(slug: string): Promise<Article | null> {
+  if (!supabase) return null;
 
-    async function loadArticle() {
-      if (!slug) {
-        if (isActive) setLoading(false);
-        return;
-      }
+  const { data, error } = await supabase
+    .from("blog_articles")
+    .select("id,title,slug,language,category,excerpt,content,featured_image_url,author_name,published_at,created_at")
+    .eq("slug", slug)
+    .eq("status", "published")
+    .maybeSingle();
 
-      setLoading(true);
-      setNotFound(false);
+  if (error) {
+    console.error("Published blog article query failed:", error.message);
+    return null;
+  }
 
-      const client = supabase;
+  return data as Article | null;
+}
 
-      if (!client) {
-        console.error('Supabase client is not available.');
-        if (isActive) {
-          setNotFound(true);
-          setLoading(false);
-        }
-        return;
-      }
+function articleDescription(article: Article): string {
+  const source = article.excerpt || article.content || "";
+  const cleaned = source.replace(/\\s+/g, " ").trim();
+  return cleaned.length > 160 ? cleaned.slice(0, 157).trimEnd() + "..." : cleaned;
+}
 
-      try {
-        const { data, error } = await client
-          .from('blog_articles')
-          .select('*')
-          .eq('slug', slug)
-          .eq('status', 'published')
-          .maybeSingle();
+export async function generateMetadata({ params }: BlogArticlePageProps): Promise<Metadata> {
+  const { id } = await params;
+  const article = await getPublishedArticle(id);
 
-        if (!isActive) return;
-
-        if (error) {
-          console.error('Article loading error:', error);
-          setNotFound(true);
-        } else if (!data) {
-          setNotFound(true);
-        } else {
-          setArticle(data as Article);
-        }
-      } catch (error) {
-        console.error('Unexpected article error:', error);
-        if (isActive) setNotFound(true);
-      } finally {
-        if (isActive) setLoading(false);
-      }
-    }
-
-    loadArticle();
-
-    return () => {
-      isActive = false;
+  if (!article) {
+    return {
+      title: "Article Not Found | EduAxis India",
+      robots: { index: false, follow: true },
     };
-  }, [slug]);
-
-  if (loading) {
-    return (
-      <main className="articleMessage">
-        <h2>Loading article...</h2>
-        <style jsx>{`
-          .articleMessage {
-            min-height: 55vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 30px 20px;
-            color: #102b46;
-          }
-        `}</style>
-      </main>
-    );
   }
 
-  if (notFound || !article) {
-    return (
-      <main className="articleMessage">
-        <h1>Article Not Found</h1>
-        <p>
-          This article may not exist, may be unpublished,
-          or may have been moved.
-        </p>
-        <Link href="/blogs">← Back to Blog</Link>
+  const url = `https://eduaxisindia.com/blogs/${encodeURIComponent(article.slug)}`;
+  const description = articleDescription(article);
 
-        <style jsx>{`
-          .articleMessage {
-            min-height: 55vh;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            text-align: center;
-            padding: 30px 20px;
-            color: #102b46;
-          }
+  return {
+    title: `${article.title} | EduAxis India`,
+    description,
+    alternates: { canonical: url },
+    robots: { index: true, follow: true },
+    openGraph: {
+      title: article.title,
+      description,
+      url,
+      type: "article",
+      publishedTime: article.published_at || article.created_at,
+      images: article.featured_image_url ? [article.featured_image_url] : undefined,
+    },
+    twitter: {
+      card: article.featured_image_url ? "summary_large_image" : "summary",
+      title: article.title,
+      description,
+      images: article.featured_image_url ? [article.featured_image_url] : undefined,
+    },
+  };
+}
 
-          .articleMessage h1 {
-            font-size: 38px;
-            margin-bottom: 12px;
-          }
+export default async function BlogArticlePage({ params }: BlogArticlePageProps) {
+  const { id } = await params;
+  const article = await getPublishedArticle(id);
 
-          .articleMessage p {
-            color: #657789;
-          }
-
-          .articleMessage a {
-            color: #168f8c;
-            margin-top: 15px;
-            text-decoration: none;
-          }
-        `}</style>
-      </main>
-    );
-  }
+  if (!article) notFound();
 
   const isUrdu = article.language === 'Urdu';
   const direction = isUrdu ? 'rtl' : 'ltr';
@@ -232,6 +180,35 @@ export default function BlogArticlePage() {
 
   return (
     <main className="articlePage">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "BlogPosting",
+            headline: article.title,
+            description: articleDescription(article),
+            datePublished: article.published_at || article.created_at,
+            author: {
+              "@type": "Person",
+              name: article.author_name || "EduAxis India Editorial Team",
+            },
+            publisher: {
+              "@type": "Organization",
+              name: "EduAxis India",
+              url: "https://eduaxisindia.com",
+            },
+            mainEntityOfPage: `https://eduaxisindia.com/blogs/${encodeURIComponent(article.slug)}`,
+            image: article.featured_image_url || undefined,
+            inLanguage:
+              article.language === "Hindi"
+                ? "hi-IN"
+                : article.language === "Urdu"
+                  ? "ur"
+                  : "en-IN",
+          }).replace(/</g, "\\u003c"),
+        }}
+      />
       <div className="articleContainer">
         <Link href="/blogs" className="backLink">
           ← Back to Blog
