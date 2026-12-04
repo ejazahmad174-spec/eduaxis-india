@@ -9,7 +9,7 @@ export const metadata: Metadata = {
     title: "Bihar & India Government Jobs – Latest Recruitment | EduAxis India",
     description:
       "Check government job notifications, teaching vacancies, eligibility and official application details.",
-    url: "https://eduaxisindia.com/government-jobs",
+    url: "https://www.eduaxisindia.com/government-jobs",
     type: "website",
   },
 };

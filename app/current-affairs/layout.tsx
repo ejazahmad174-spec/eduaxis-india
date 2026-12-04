@@ -9,7 +9,7 @@ export const metadata: Metadata = {
     title: "Daily Current Affairs for Bihar & Competitive Exams | EduAxis India",
     description:
       "Stay updated with daily current affairs, Bihar special news and examination-focused summaries.",
-    url: "https://eduaxisindia.com/current-affairs",
+    url: "https://www.eduaxisindia.com/current-affairs",
     type: "website",
   },
 };

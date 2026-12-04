@@ -9,7 +9,7 @@ export const metadata: Metadata = {
     title: "Online Courses for School & Competitive Exams | EduAxis India",
     description:
       "Discover structured subject learning and examination preparation courses.",
-    url: "https://eduaxisindia.com/courses",
+    url: "https://www.eduaxisindia.com/courses",
     type: "website",
   },
 };

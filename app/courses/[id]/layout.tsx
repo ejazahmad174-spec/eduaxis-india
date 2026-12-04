@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: RouteProps): Promise<Metadata
     course.class_level ? `Class ${course.class_level}` : null,
     "Learn with structured lessons and resources on EduAxis India.",
   ].filter(Boolean).join(" - ").replace(/\s+/g, " ").slice(0, 160);
-  const canonical = `https://eduaxisindia.com/courses/${encodeURIComponent(course.id)}`;
+  const canonical = `https://www.eduaxisindia.com/courses/${encodeURIComponent(course.id)}`;
   const image = course.thumbnail_url || undefined;
 
   return {
