@@ -7,7 +7,7 @@ import Script from 'next/script';
 declare global {
   interface Window {
     dataLayer: IArguments[];
-    gtag: (...args: IArguments[]) => void;
+    gtag: (...args: unknown[]) => void;
   }
 }
 
