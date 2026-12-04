@@ -4,6 +4,7 @@ import PublicInfoPage from "@/components/PublicInfoPage";
 export const metadata: Metadata = {
   title: "Privacy Policy",
   description: "Learn how EduAxis India collects, uses and protects information when you use our website and learning services.",
+  alternates: { canonical: "/privacy-policy" },
 };
 
 export default function PrivacyPolicyPage() {
