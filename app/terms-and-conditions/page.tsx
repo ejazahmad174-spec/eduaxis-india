@@ -4,6 +4,7 @@ import PublicInfoPage from "@/components/PublicInfoPage";
 export const metadata: Metadata = {
   title: "Terms & Conditions",
   description: "Read the terms governing access to EduAxis India learning resources, courses, mock tests and website services.",
+  alternates: { canonical: "/terms-and-conditions" },
 };
 
 export default function TermsAndConditionsPage() {

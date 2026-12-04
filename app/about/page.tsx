@@ -4,6 +4,7 @@ import PublicInfoPage from "@/components/PublicInfoPage";
 export const metadata: Metadata = {
   title: "About Us",
   description: "Learn about EduAxis India and its educational resources for learners, teachers and examination aspirants.",
+  alternates: { canonical: "/about" },
 };
 
 export default function AboutPage() {
