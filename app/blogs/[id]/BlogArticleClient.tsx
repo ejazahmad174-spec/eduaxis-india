@@ -108,6 +108,39 @@ export default function BlogArticleClient({ article }: { article: Article }) {
 
   return (
     <main className="articlePage">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "BlogPosting",
+            headline: article.title,
+            description:
+              (article.excerpt || article.content || "")
+                .replace(/\\s+/g, " ")
+                .trim()
+                .slice(0, 160),
+            datePublished: article.published_at || article.created_at,
+            author: {
+              "@type": "Person",
+              name: article.author_name || "EduAxis India Editorial Team",
+            },
+            publisher: {
+              "@type": "Organization",
+              name: "EduAxis India",
+              url: "https://eduaxisindia.com",
+            },
+            mainEntityOfPage: `https://eduaxisindia.com/blogs/${encodeURIComponent(article.slug)}`,
+            image: article.featured_image_url || undefined,
+            inLanguage:
+              article.language === "Hindi"
+                ? "hi-IN"
+                : article.language === "Urdu"
+                  ? "ur"
+                  : "en-IN",
+          }).replace(/</g, "\\u003c"),
+        }}
+      />
       <div className="articleContainer">
         <Link href="/blogs" className="backLink">
           ← Back to Blog
