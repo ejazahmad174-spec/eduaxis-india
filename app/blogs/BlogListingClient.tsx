@@ -3,7 +3,6 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { supabase } from '@/lib/supabase';
 
 type Language = 'English' | 'Hindi' | 'Urdu';
 
@@ -111,9 +110,9 @@ function ArticleCard({
 export default function BlogsPage({ initialArticles }: { initialArticles: Article[] }) {
   const [language, setLanguage] = useState<Language>('English');
   const [search, setSearch] = useState('');
-  const [articles] = useState<Article[]>(initialArticles);
-  const [loading] = useState(false);
-  const [error] = useState('');
+  const articles = initialArticles;
+  const loading = false;
+  const error = '';
 
 
 
