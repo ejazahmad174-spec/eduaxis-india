@@ -19,10 +19,10 @@ type Article = {
 export const metadata: Metadata = {
   title: 'Educational Blogs, Ideas & Learning Resources',
   description: 'Explore educational articles, student guidance, motivation and practical knowledge in English, Hindi and Urdu on EduAxis India.',
-  alternates: { canonical: 'https://www.eduaxisindia.com/blogs' },
+  alternates: { canonical: 'https://eduaxisindia.com/blogs' },
   openGraph: {
     type: 'website',
-    url: 'https://www.eduaxisindia.com/blogs',
+    url: 'https://eduaxisindia.com/blogs',
     title: 'Educational Blogs, Ideas & Learning Resources | EduAxis India',
     description: 'Explore educational articles, student guidance, motivation and practical knowledge in English, Hindi and Urdu.',
   },
