@@ -6,7 +6,7 @@ type LayoutProps = { children: React.ReactNode };
 
 export async function generateMetadata({ params }: RouteProps): Promise<Metadata> {
   const { id } = await params;
-  const baseUrl = "https://www.eduaxisindia.com";
+  const baseUrl = "https://eduaxisindia.com";
   const fallback: Metadata = {
     title: "Government Job Notification",
     description: "Check government recruitment notifications and eligibility details on EduAxis India.",

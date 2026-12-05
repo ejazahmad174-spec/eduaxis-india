@@ -63,7 +63,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     };
   }
 
-  const canonical = `https://www.eduaxisindia.com/blogs/${encodeURIComponent(article.slug)}`;
+  const canonical = `https://eduaxisindia.com/blogs/${encodeURIComponent(article.slug)}`;
   const description = (article.excerpt || article.content || 'Read this article on EduAxis India.')
     .replace(/\s+/g, ' ')
     .slice(0, 160);

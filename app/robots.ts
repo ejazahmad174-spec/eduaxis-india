@@ -11,6 +11,6 @@ export default function robots(): MetadataRoute.Robots {
         "/api/",
       ],
     },
-    sitemap: "https://www.eduaxisindia.com/sitemap.xml",
+    sitemap: "https://eduaxisindia.com/sitemap.xml",
   };
 }
