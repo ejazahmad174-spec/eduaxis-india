@@ -322,7 +322,7 @@ export default function MockTestExamPage() {
   const captchaWidgetRef = useRef<string | null>(null);
   const [timeTakenSeconds, setTimeTakenSeconds] = useState(0);
   const [reviewFilter, setReviewFilter] = useState<ReviewFilter>("all");
-  const [expandedReviewIds, setExpandedReviewIds] = useState<string[]>([]);
+  const [reviewCursor, setReviewCursor] = useState(0);
   const saveRequestsRef = useRef<Map<string, Promise<void>>>(new Map());
   const autoSubmitStartedRef = useRef(false);
 
@@ -710,7 +710,7 @@ export default function MockTestExamPage() {
     ".ea-report-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin:17px 0}.ea-report-stat{background:#fff;border:1px solid #dce6ef;border-radius:13px;padding:17px}.ea-report-stat span{display:block;font-size:12px;color:#6c8195}.ea-report-stat strong{display:block;font-size:26px;color:#173a59;margin-top:6px}.ea-report-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0}.ea-report-panel{background:#fff;border:1px solid #dce6ef;border-radius:14px;padding:21px}.ea-report-panel h2{font-size:19px;margin:0 0 5px;color:#17344e}.ea-report-panel>p{font-size:12px;color:#6b8195;line-height:1.6;margin:5px 0 18px}",
     ".ea-report-bar{height:16px;border-radius:30px;background:#edf1f4;overflow:hidden;display:flex;margin:18px 0 14px}.ea-report-bar span{height:100%;display:block}.ea-report-bar .correct{background:#169b68}.ea-report-bar .incorrect{background:#d85b55}.ea-report-bar .unanswered{background:#c23b32}.ea-report-breakdown{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.ea-report-breakdown-item{display:flex;align-items:center;gap:7px;font-size:12px;color:#536b80}.ea-report-breakdown-item strong{margin-left:auto;color:#183b59}.ea-report-breakdown-item i{display:inline-block;width:9px;height:9px;border-radius:3px}.ea-report-breakdown-item .correct{background:#169b68}.ea-report-breakdown-item .incorrect{background:#d85b55}.ea-report-breakdown-item .unanswered{background:#c23b32}",
     ".ea-report-line{display:flex;align-items:center;gap:10px;margin:14px 0}.ea-report-line-label{width:120px;font-size:12px;color:#576f84}.ea-report-line-track{flex:1;height:9px;border-radius:20px;background:#edf1f5;overflow:hidden}.ea-report-line-fill{height:100%;border-radius:20px;background:linear-gradient(90deg,#087f88,#35b9a6)}.ea-report-line-value{width:52px;text-align:right;font-size:12px;font-weight:800;color:#1a405e}.ea-report-insight{background:#edf7f6;border:1px solid #cfe9e5;color:#285b60;border-radius:10px;padding:14px;font-size:13px;line-height:1.6;margin-top:14px}",
-    ".ea-review-header{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap}.ea-review-filters{display:flex;gap:7px;flex-wrap:wrap;margin:15px 0}.ea-review-filter{border:1px solid #d7e2eb;background:#f5f8fa;color:#38536b;padding:8px 12px;border-radius:30px;font-size:12px;font-weight:750;cursor:pointer}.ea-review-filter.is-active{background:#1557a6;color:#fff;border-color:#1557a6}.ea-review-list{display:grid;gap:10px;margin-top:15px}.ea-review-item{background:#fff;border:1px solid #dce6ef;border-radius:12px;overflow:hidden}.ea-review-item summary{cursor:pointer;list-style:none;display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:12px;padding:14px}.ea-review-item summary::-webkit-details-marker{display:none}.ea-review-index{width:34px;height:34px;border-radius:9px;background:#eff3f7;display:grid;place-items:center;font-weight:850;color:#294863}.ea-review-index.is-correct{background:#dff6eb;color:#13734b}.ea-review-index.is-incorrect{background:#ffebe8;color:#b33a32}.ea-review-index.is-unanswered{background:#ffe5e2;color:#b6312b}.ea-review-question{font-size:13px;line-height:1.5;font-weight:800;color:#1b3853}.ea-review-status{font-size:11px;font-weight:850;padding:6px 9px;border-radius:30px;white-space:nowrap}.ea-review-status.is-correct{background:#def5e8;color:#14744a}.ea-review-status.is-incorrect{background:#ffebe8;color:#ac3c35}.ea-review-status.is-unanswered{background:#ffe5e2;color:#b6312b}",
+    ".ea-review-progress{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;color:#60798e;font-size:12px;font-weight:800}.ea-review-single{margin-top:2px}.ea-review-question-heading{display:flex;align-items:flex-start;gap:12px;margin-bottom:16px}.ea-review-question-heading h3{margin:2px 0 0;color:#1b3853;font-size:16px;line-height:1.7;font-weight:800;white-space:pre-wrap}.ea-review-navigation{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}.ea-review-navigation span{color:#60798e;font-size:12px;font-weight:800}.ea-review-navigation button:disabled{opacity:.45;cursor:not-allowed}.ea-review-language .ea-language-control{margin:0}.ea-review-header{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap}.ea-review-filters{display:flex;gap:7px;flex-wrap:wrap;margin:15px 0}.ea-review-filter{border:1px solid #d7e2eb;background:#f5f8fa;color:#38536b;padding:8px 12px;border-radius:30px;font-size:12px;font-weight:750;cursor:pointer}.ea-review-filter.is-active{background:#1557a6;color:#fff;border-color:#1557a6}.ea-review-list{display:grid;gap:10px;margin-top:15px}.ea-review-item{background:#fff;border:1px solid #dce6ef;border-radius:12px;overflow:hidden}.ea-review-item summary{cursor:pointer;list-style:none;display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:12px;padding:14px}.ea-review-item summary::-webkit-details-marker{display:none}.ea-review-index{width:34px;height:34px;border-radius:9px;background:#eff3f7;display:grid;place-items:center;font-weight:850;color:#294863}.ea-review-index.is-correct{background:#dff6eb;color:#13734b}.ea-review-index.is-incorrect{background:#ffebe8;color:#b33a32}.ea-review-index.is-unanswered{background:#ffe5e2;color:#b6312b}.ea-review-question{font-size:13px;line-height:1.5;font-weight:800;color:#1b3853}.ea-review-status{font-size:11px;font-weight:850;padding:6px 9px;border-radius:30px;white-space:nowrap}.ea-review-status.is-correct{background:#def5e8;color:#14744a}.ea-review-status.is-incorrect{background:#ffebe8;color:#ac3c35}.ea-review-status.is-unanswered{background:#ffe5e2;color:#b6312b}",
     ".ea-review-detail{border-top:1px solid #e9eef2;padding:16px 18px 18px}.ea-review-option{padding:9px 11px;border:1px solid #e1e8ee;border-radius:8px;font-size:12px;color:#4e657a;margin:7px 0}.ea-review-option.is-selected{border-color:#7ba8d2;background:#eff6fc;color:#193d5e}.ea-review-option.is-correct{border-color:#9ad7b9;background:#edfaf3;color:#176a45}.ea-review-explanation{margin-top:14px;padding:13px;background:#f4f8fb;border-radius:9px;color:#526a7e;font-size:12px;line-height:1.65}.ea-report-actions{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}",
     "@media(max-width:980px){.ea-exam-workspace{grid-template-columns:minmax(0,1fr) 300px}.ea-report-stats{grid-template-columns:repeat(2,1fr)}}",
     "@media(max-width:760px){.ea-exam-sticky-inner{grid-template-columns:1fr auto;padding:10px 14px;gap:10px}.ea-exam-save-state{grid-column:1/-1;text-align:left;max-width:none}.ea-exam-workspace{grid-template-columns:1fr;padding:12px}.ea-exam-sidebar{position:static;order:2}.ea-exam-container{padding:14px}.ea-exam-card{padding:16px}.ea-exam-question-panel{min-height:0}.ea-exam-question-actions{gap:8px}.ea-exam-action-left,.ea-exam-action-right{width:100%}.ea-exam-action-left button,.ea-exam-action-right button{flex:1}.ea-report-wrap{padding:16px 12px}.ea-report-hero{grid-template-columns:1fr;padding:22px}.ea-report-scorebox{justify-self:start}.ea-report-grid{grid-template-columns:1fr}.ea-report-breakdown{grid-template-columns:1fr}.ea-exam-summary-grid{grid-template-columns:repeat(3,1fr)}}",
@@ -820,63 +820,81 @@ export default function MockTestExamPage() {
               <div><h2>{t.answerReview}</h2><p style={{ marginBottom: 0 }}>{t.reviewHint}</p></div>
               <span style={{ color: "#60798e", fontSize: 12, fontWeight: 750 }}>{filteredReview.length} / {review.length} questions</span>
             </div>
-            <div className="ea-review-filters" aria-label="Filter question review">
-              {([
-                ["all", t.all, review.length],
-                ["correct", t.showCorrect, correct],
-                ["incorrect", t.showIncorrect, incorrect],
-                ["unanswered", t.showUnanswered, unanswered],
-              ] as Array<[ReviewFilter, string, number]>).map(([key, label, count]) => (
-                <button key={key} type="button" className={"ea-review-filter " + (reviewFilter === key ? "is-active" : "")} onClick={() => setReviewFilter(key)}>
-                  {label} ({count})
-                </button>
-              ))}
-            </div>
-            {filteredReview.length === 0 ? <div className="ea-exam-muted">{t.noQuestions}</div> : (
-              <div className="ea-review-list">
-                {filteredReview.map((item) => {
-                  const index = review.findIndex((q) => q.question_id === item.question_id);
-                  const isCorrect = item.is_correct;
-                  const isAnswered = item.selected_option !== null;
-                  const statusClass = isCorrect ? "is-correct" : isAnswered ? "is-incorrect" : "is-unanswered";
-                  const statusLabel = isCorrect ? t.correct : isAnswered ? t.incorrect : t.unanswered;
-                  const questionText = language === "hi"
-                    ? item.question_text_hi || ""
-                    : language === "ur"
-                      ? item.question_text_ur || ""
-                      : item.question_text;
-                  const optionText: ExamOptions = language === "hi"
-                    ? item.options_hi || emptyOptions
-                    : language === "ur"
-                      ? item.options_ur || emptyOptions
-                      : item.options;
-                  return (
-                    <details key={item.question_id} className="ea-review-item" open={review.length <= 8}>
-                      <summary>
-                        <span className={"ea-review-index " + statusClass}>{index + 1}</span>
-                        <span className="ea-review-question">{questionText}</span>
-                        <span className={"ea-review-status " + statusClass}>{statusLabel} · {Number(item.awarded_marks).toFixed(2)}</span>
-                      </summary>
-                      <div className="ea-review-detail">
-                        {optionKeys.map((key) => (
-                          <div key={key} className={"ea-review-option" + (item.selected_option === key ? " is-selected" : "") + (item.correct_option === key ? " is-correct" : "")}>
-                            <strong>{key}.</strong> {optionText?.[key] || ""}
-                            {item.selected_option === key ? " · " + t.yourAnswer : ""}
-                            {item.correct_option === key ? " · " + t.correctAnswer : ""}
-                          </div>
-                        ))}
-                        <div className="ea-report-breakdown" style={{ marginTop: 12 }}>
-                          <div className="ea-report-breakdown-item">{t.yourAnswer}<strong>{item.selected_option || t.notAnswered}</strong></div>
-                          <div className="ea-report-breakdown-item">{t.correctAnswer}<strong>{item.correct_option}</strong></div>
-                          <div className="ea-report-breakdown-item">{t.marksAwarded}<strong>{Number(item.awarded_marks).toFixed(2)}</strong></div>
-                        </div>
-                        <div className="ea-review-explanation"><strong>{t.explanation}: </strong>{language === "hi" ? item.explanation_hi || t.noExplanation : language === "ur" ? item.explanation_ur || t.noExplanation : item.explanation || t.noExplanation}</div>
-                      </div>
-                    </details>
-                  );
-                })}
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginTop: 14 }}>
+              <div className="ea-review-filters" aria-label="Filter question review" style={{ margin: 0 }}>
+                {([
+                  ["all", t.all, review.length],
+                  ["correct", t.showCorrect, correct],
+                  ["incorrect", t.showIncorrect, incorrect],
+                  ["unanswered", t.showUnanswered, unanswered],
+                ] as Array<[ReviewFilter, string, number]>).map(([key, label, count]) => (
+                  <button key={key} type="button" className={"ea-review-filter " + (reviewFilter === key ? "is-active" : "")} onClick={() => { setReviewFilter(key); setReviewCursor(0); }}>
+                    {label} ({count})
+                  </button>
+                ))}
               </div>
-            )}
+              <div className="ea-review-language">{switchLanguage()}</div>
+            </div>
+            {filteredReview.length === 0 ? <div className="ea-exam-muted">{t.noQuestions}</div> : (() => {
+              const safeCursor = Math.min(reviewCursor, filteredReview.length - 1);
+              const item = filteredReview[safeCursor];
+              const originalIndex = review.findIndex((question) => question.question_id === item.question_id);
+              const isCorrect = item.is_correct;
+              const isAnswered = item.selected_option !== null;
+              const statusClass = isCorrect ? "is-correct" : isAnswered ? "is-incorrect" : "is-unanswered";
+              const statusLabel = isCorrect ? t.correct : isAnswered ? t.incorrect : t.unanswered;
+              const questionText = language === "hi"
+                ? item.question_text_hi || item.question_text
+                : language === "ur"
+                  ? item.question_text_ur || item.question_text
+                  : item.question_text;
+              const optionText: ExamOptions = language === "hi"
+                ? item.options_hi || item.options
+                : language === "ur"
+                  ? item.options_ur || item.options
+                  : item.options;
+              const explanationText = language === "hi"
+                ? item.explanation_hi || item.explanation || t.noExplanation
+                : language === "ur"
+                  ? item.explanation_ur || item.explanation || t.noExplanation
+                  : item.explanation || t.noExplanation;
+              return (
+                <div className="ea-review-list">
+                  <div className="ea-review-progress">
+                    <span>{t.question} {safeCursor + 1} {t.of} {filteredReview.length}</span>
+                    <span className={"ea-review-status " + statusClass}>{statusLabel} · {Number(item.awarded_marks).toFixed(2)} {t.marks}</span>
+                  </div>
+                  <article className="ea-review-item ea-review-single" aria-live="polite">
+                    <div className="ea-review-detail">
+                      <div className="ea-review-question-heading">
+                        <span className={"ea-review-index " + statusClass}>{originalIndex + 1}</span>
+                        <h3>{questionText}</h3>
+                      </div>
+                      {optionKeys.map((key) => (
+                        <div key={key} className={"ea-review-option" + (item.selected_option === key ? " is-selected" : "") + (item.correct_option === key ? " is-correct" : "")}>
+                          <strong>{key}.</strong> {optionText?.[key] || ""}
+                          {item.selected_option === key ? " · " + t.yourAnswer : ""}
+                          {item.correct_option === key ? " · " + t.correctAnswer : ""}
+                        </div>
+                      ))}
+                      <div className="ea-report-breakdown" style={{ marginTop: 12 }}>
+                        <div className="ea-report-breakdown-item">{t.yourAnswer}<strong>{item.selected_option || t.notAnswered}</strong></div>
+                        <div className="ea-report-breakdown-item">{t.correctAnswer}<strong>{item.correct_option}</strong></div>
+                        <div className="ea-report-breakdown-item">{t.marksAwarded}<strong>{Number(item.awarded_marks).toFixed(2)}</strong></div>
+                      </div>
+                      <div className="ea-review-explanation" lang={language} dir={language === "ur" ? "rtl" : "auto"}>
+                        <strong>{t.explanation}: </strong>{explanationText}
+                      </div>
+                    </div>
+                  </article>
+                  <div className="ea-review-navigation">
+                    <button type="button" className="ea-exam-secondary" disabled={safeCursor === 0} onClick={() => setReviewCursor((value) => Math.max(0, value - 1))}>← {t.previous}</button>
+                    <span>{t.question} {safeCursor + 1} {t.of} {filteredReview.length}</span>
+                    <button type="button" className="ea-exam-primary" disabled={safeCursor >= filteredReview.length - 1} onClick={() => setReviewCursor((value) => Math.min(filteredReview.length - 1, value + 1))}>{t.next} →</button>
+                  </div>
+                </div>
+              );
+            })()}
           </section>
 
           <div className="ea-report-actions">
