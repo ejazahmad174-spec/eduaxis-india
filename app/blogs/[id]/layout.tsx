@@ -6,6 +6,8 @@ type LayoutProps = { children: React.ReactNode };
 
 export async function generateMetadata({ params }: RouteProps): Promise<Metadata> {
   const { id } = await params;
+  let slug = id;
+  try { slug = decodeURIComponent(id); } catch { /* Keep the original route value. */ }
   const baseUrl = "https://eduaxisindia.com";
   const fallback: Metadata = {
     title: "Education Article",
@@ -18,7 +20,7 @@ export async function generateMetadata({ params }: RouteProps): Promise<Metadata
   const { data: article } = await supabase
     .from("blog_articles")
     .select("title, slug, excerpt, content, featured_image_url, author_name, published_at")
-    .eq("slug", id)
+    .eq("slug", slug)
     .eq("status", "published")
     .maybeSingle();
 
