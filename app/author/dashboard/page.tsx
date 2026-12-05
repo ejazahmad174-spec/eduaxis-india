@@ -5,6 +5,7 @@ import { useEffect, useState, FormEvent, ChangeEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
+import RichTextEditor from '@/components/blog/RichTextEditor';
 
 type AuthorProfile = {
   id: string;
@@ -620,18 +621,12 @@ export default function AuthorDashboard() {
               </div>
 
               <label>Full Article *</label>
-              <div className="writingToolbar">
-                <button type="button" onClick={() => insertWritingPrompt('\nHEADING: ')}>+ Heading</button>
-                <button type="button" onClick={() => insertWritingPrompt('\n• ')}>• Bullet</button>
-                <button type="button" onClick={() => insertWritingPrompt('\n1. ')}>1. Numbered point</button>
-                <button type="button" onClick={() => insertWritingPrompt('\n\n---\n\n')}>Section divider</button>
-              </div>
-              <textarea
+              <RichTextEditor
                 value={content}
-                onChange={(e) => setContent(e.target.value)}
-                placeholder="Write your complete article here. Use the writing helpers to structure headings and lists..."
-                rows={14}
-                required
+                onChange={setContent}
+                language={language}
+                rows={18}
+                placeholder="Write your complete article here. Select text and use the toolbar to format it..."
               />
 
               <p className="editorNote">
