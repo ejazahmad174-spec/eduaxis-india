@@ -34,14 +34,25 @@ function getPublicSupabase() {
   });
 }
 
+function normalizeSlugParam(slug: string): string {
+  // Next.js normally decodes dynamic route params. Decode defensively as well
+  // so percent-encoded Unicode slugs also resolve if an upstream layer retains encoding.
+  try {
+    return decodeURIComponent(slug);
+  } catch {
+    return slug;
+  }
+}
+
 async function getArticle(slug: string): Promise<Article | null> {
+  const normalizedSlug = normalizeSlugParam(slug);
   const client = getPublicSupabase();
   if (!client) return null;
 
   const { data, error } = await client
     .from('blog_articles')
     .select('id,title,slug,language,category,excerpt,content,featured_image_url,author_name,published_at,created_at')
-    .eq('slug', slug)
+    .eq('slug', normalizedSlug)
     .eq('status', 'published')
     .maybeSingle();
 
