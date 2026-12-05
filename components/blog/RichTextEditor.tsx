@@ -15,7 +15,7 @@ export default function RichTextEditor({
 }: Props) {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const rtl = language === 'Urdu';
-  const wordCount = value.trim() ? value.trim().split(/\\s+/).length : 0;
+  const wordCount = value.trim() ? value.trim().split(/\s+/).length : 0;
 
   function wrapSelection(before: string, after = before) {
     const input = inputRef.current;
@@ -35,7 +35,7 @@ export default function RichTextEditor({
     const input = inputRef.current;
     if (!input) return;
     const start = input.selectionStart;
-    const lineStart = value.lastIndexOf('\\n', Math.max(0, start - 1)) + 1;
+    const lineStart = value.lastIndexOf('\n', Math.max(0, start - 1)) + 1;
     const next = value.slice(0, lineStart) + prefix + value.slice(lineStart);
     onChange(next);
     requestAnimationFrame(() => {
@@ -46,7 +46,7 @@ export default function RichTextEditor({
 
   function addLink() {
     const url = window.prompt('Enter the full link URL (https://...)');
-    if (!url || !/^https?:\\/\\//i.test(url)) return;
+    if (!url || !/^https?:\/\//i.test(url)) return;
     const input = inputRef.current;
     if (!input) return;
     const start = input.selectionStart;
@@ -82,7 +82,7 @@ export default function RichTextEditor({
             {control.label}
           </button>
         ))}
-        <button type="button" title="Clear all formatting" onClick={() => onChange(value.replace(/\\*\\*|\\*|__|\\[size=\\d+\\]|\\[\\/size\\]/g, ''))}>
+        <button type="button" title="Clear all formatting" onClick={() => onChange(value.replace(/\*\*|\*|__|\[size=\d+\]|\[\/size\]/g, ''))}>
           Clear
         </button>
       </div>
