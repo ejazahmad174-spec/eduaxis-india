@@ -256,24 +256,24 @@ export default function Home() {
               <span>✓ Academic and career updates</span>
             </div>
           </div>
-          <a className="ea-hero-art ea-current-affairs-board" href="/current-affairs" aria-label="Explore EduAxis Daily Current Affairs">
+          <a className="ea-hero-art ea-current-affairs-board" href="/current-affairs" aria-label="Explore EduAxis Current Affairs">
             <div className="ea-art-head">
               <div>
-                <span className="ea-showcase-kicker">EDUAXIS INDIA · DAILY KNOWLEDGE UPDATE</span>
-                <strong>Daily Current Affairs</strong>
+                <span className="ea-showcase-kicker">EDUAXIS INDIA · CURRENT AFFAIRS & GENERAL AWARENESS</span>
+                <strong>Current Affairs</strong>
               </div>
               <span className="ea-art-label">DAILY UPDATE</span>
             </div>
-            <div className="ea-affairs-date">National · International · Education · Bihar · {currentAffairsSummary.total} verified updates</div>
+            <div className="ea-affairs-date">Stay informed · Understand important developments · Prepare for examinations</div>
             <div className="ea-affairs-grid">
-              <div className="ea-affairs-tile"><span>▤</span><b>National Affairs</b><small>{currentAffairsSummary.national ? currentAffairsSummary.national + " verified updates · " : ""}Government, policies and important decisions</small></div>
-              <div className="ea-affairs-tile"><span>◎</span><b>International Affairs</b><small>{currentAffairsSummary.international ? currentAffairsSummary.international + " verified updates · " : ""}World events and global developments</small></div>
-              <div className="ea-affairs-tile"><span>⌂</span><b>Education & Exams</b><small>{currentAffairsSummary.education ? currentAffairsSummary.education + " verified updates · " : ""}Education policies, examinations and schemes</small></div>
-              <div className="ea-affairs-tile"><span>⌖</span><b>Bihar Special</b><small>{currentAffairsSummary.bihar ? currentAffairsSummary.bihar + " verified updates · " : ""}State government and regional developments</small></div>
+              <div className="ea-affairs-tile"><span>▤</span><b>Daily Current Affairs</b><small>Latest verified news, key facts and daily updates</small></div>
+              <div className="ea-affairs-tile"><span>◎</span><b>News Analysis</b><small>Background, significance and important developments</small></div>
+              <div className="ea-affairs-tile"><span>⌂</span><b>Topic-wise Updates</b><small>Explore national, international, economy, science and more</small></div>
+              <div className="ea-affairs-tile"><span>◷</span><b>Monthly Current Affairs</b><small>Month-wise compilation and revision resources</small></div>
             </div>
             <div className="ea-affairs-bottom">
-              <span><b>Daily updates</b><small>{currentAffairsSummary.total ? currentAffairsSummary.total + " published · " + (currentAffairsSummary.updatedAt ? "Updated " + currentAffairsSummary.updatedAt : "Recently reviewed") : "Updates are collected daily and reviewed before publication"}</small></span>
-              <span className="ea-affairs-read">Explore updates →</span>
+              <span><b>Latest Updates</b><small>{currentAffairsSummary.total ? currentAffairsSummary.total + " published updates · " + (currentAffairsSummary.updatedAt ? "Updated " + currentAffairsSummary.updatedAt : "Recently reviewed") : "Verified updates reviewed before publication"}</small></span>
+              <span className="ea-affairs-read">Explore all six sections →</span>
             </div>
           </a>
         </div>
