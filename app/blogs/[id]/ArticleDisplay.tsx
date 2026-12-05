@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 
 type Article = {
   id: string;
@@ -25,7 +26,7 @@ type ContentBlock =
   | { type: 'numbered'; items: string[] };
 
 function parseArticleContent(content: string): ContentBlock[] {
-  const lines = content.replace(/\\r\\n/g, '\\n').split('\\n');
+  const lines = content.replace(/\r\n/g, '\n').split('\n');
   const blocks: ContentBlock[] = [];
   let paragraphLines: string[] = [];
   const flushParagraph = () => {
@@ -38,38 +39,38 @@ function parseArticleContent(content: string): ContentBlock[] {
   while (index < lines.length) {
     const line = lines[index].trim();
     if (!line) { flushParagraph(); index += 1; continue; }
-    const heading = line.match(/^(#{2,3})\\s+(.+)$/);
+    const heading = line.match(/^(#{2,3})\s+(.+)$/);
     if (heading) {
       flushParagraph();
       blocks.push({ type: 'heading', level: heading[1].length as 2 | 3, text: heading[2] });
       index += 1; continue;
     }
-    if (/^HEADING:\\s*/i.test(line)) {
+    if (/^HEADING:\s*/i.test(line)) {
       flushParagraph();
-      blocks.push({ type: 'heading', level: 2, text: line.replace(/^HEADING:\\s*/i, '').trim() });
+      blocks.push({ type: 'heading', level: 2, text: line.replace(/^HEADING:\s*/i, '').trim() });
       index += 1; continue;
     }
     if (/^---+$/.test(line)) { flushParagraph(); blocks.push({ type: 'divider' }); index += 1; continue; }
-    if (/^>\\s?/.test(line)) {
+    if (/^>\s?/.test(line)) {
       flushParagraph();
       const quote: string[] = [];
-      while (index < lines.length && /^>\\s?/.test(lines[index].trim())) {
-        quote.push(lines[index].trim().replace(/^>\\s?/, ''));
+      while (index < lines.length && /^>\s?/.test(lines[index].trim())) {
+        quote.push(lines[index].trim().replace(/^>\s?/, ''));
         index += 1;
       }
       blocks.push({ type: 'quote', text: quote.join(' ') }); continue;
     }
-    if (/^[•*-]\\s+/.test(line)) {
+    if (/^[•*-]\s+/.test(line)) {
       flushParagraph(); const items: string[] = [];
-      while (index < lines.length && /^[•*-]\\s+/.test(lines[index].trim())) {
-        items.push(lines[index].trim().replace(/^[•*-]\\s+/, '')); index += 1;
+      while (index < lines.length && /^[•*-]\s+/.test(lines[index].trim())) {
+        items.push(lines[index].trim().replace(/^[•*-]\s+/, '')); index += 1;
       }
       blocks.push({ type: 'bullets', items }); continue;
     }
-    if (/^\\d+[.)]\\s+/.test(line)) {
+    if (/^\d+[.)]\s+/.test(line)) {
       flushParagraph(); const items: string[] = [];
-      while (index < lines.length && /^\\d+[.)]\\s+/.test(lines[index].trim())) {
-        items.push(lines[index].trim().replace(/^\\d+[.)]\\s+/, '')); index += 1;
+      while (index < lines.length && /^\d+[.)]\s+/.test(lines[index].trim())) {
+        items.push(lines[index].trim().replace(/^\d+[.)]\s+/, '')); index += 1;
       }
       blocks.push({ type: 'numbered', items }); continue;
     }
@@ -79,8 +80,8 @@ function parseArticleContent(content: string): ContentBlock[] {
   return blocks;
 }
 
-function renderInline(text: string, keyPrefix = 'inline'): React.ReactNode[] {
-  const pattern = /\\*\\*(.+?)\\*\\*|\\*(.+?)\\*|__(.+?)__|\\[size=(\\d{1,2})\\](.+?)\\[\\/size\\]|\\[([^\\]]+)\\]\\((https?:\\/\\/[^\\s)]+)\\)/g;
+function renderInline(text: string, keyPrefix = 'inline'): ReactNode[] {
+  const pattern = /\*\*(.+?)\*\*|\*(.+?)\*|__(.+?)__|\[size=(\d{1,2})\](.+?)\[\/size\]|\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g;
   const nodes: React.ReactNode[] = [];
   let last = 0;
   let match: RegExpExecArray | null;
@@ -133,7 +134,7 @@ export default function ArticleDisplay({ article }: { article: Article }) {
             if (block.type === 'quote') return <blockquote key={index}>{renderInline(block.text)}</blockquote>;
             if (block.type === 'divider') return <hr key={index} />;
             if (block.type === 'bullets') return <ul key={index}>{block.items.map((item, itemIndex) => <li key={itemIndex}>{renderInline(item)}</li>)}</ul>;
-            if (block.type === 'numbered') return <ol key={index}>{block.items.map((item, itemIndex) => <li key={itemIndex}>{item}</li>)}</ol>;
+            if (block.type === 'numbered') return <ol key={index}>{block.items.map((item, itemIndex) => <li key={itemIndex}>{renderInline(item)}</li>)}</ol>;
             return <p key={index}>{renderInline(block.text)}</p>;
           })}
         </div>
