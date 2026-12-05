@@ -9,7 +9,7 @@ export const metadata: Metadata = {
     title: "Free Study Materials, Notes & Exam PDFs | EduAxis India",
     description:
       "Explore subject-wise notes, exam preparation resources and downloadable study PDFs.",
-    url: "https://www.eduaxisindia.com/study-materials",
+    url: "https://eduaxisindia.com/study-materials",
     type: "website",
   },
 };
