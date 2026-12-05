@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
+import RichTextEditor from '@/components/blog/RichTextEditor';
 import '../admin.css';
 import AdminSidebar from '@/components/admin/AdminSidebar';
 
@@ -527,15 +528,12 @@ export default function AdminBlogsPage() {
 
                 <label className="blogFullWidth">
                   Article Content *
-                  <textarea
-                    rows={14}
-                    required
+                  <RichTextEditor
                     value={form.content}
-                    onChange={(event) =>
-                      updateForm('content', event.target.value)
-                    }
-                    placeholder="Write your complete article here..."
-                    dir={form.language === 'Urdu' ? 'rtl' : 'auto'}
+                    onChange={(value) => updateForm('content', value)}
+                    language={form.language}
+                    rows={18}
+                    placeholder="Write your complete article here. Select text and use the toolbar to format it..."
                   />
                 </label>
 
