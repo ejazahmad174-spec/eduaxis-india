@@ -23,6 +23,14 @@ type CurrentAffairsItem = {
   ai_model: string | null;
   ai_generated_at: string | null;
   category: string | null;
+  main_section: string;
+  topic_category: string | null;
+  news_background: string | null;
+  why_in_news: string | null;
+  key_developments: string | null;
+  significance: string | null;
+  challenges: string | null;
+  way_forward: string | null;
   source_name: string | null;
   source_url: string;
   original_published_at: string | null;
@@ -45,6 +53,12 @@ type EditorialDraft = {
   verifiedByAdmin: boolean;
 };
 
+type CurrentAffairsResource = {
+  id: string; section_type: "monthly_current_affairs" | "pdfs_downloads"; resource_type: string;
+  title: string; title_hi: string | null; description: string | null; description_hi: string | null;
+  file_url: string; month: number | null; year: number | null; status: ItemStatus; published_at: string | null;
+};
+
 type CurrentAffairsSource = {
   id: string;
   source_name: string;
@@ -56,6 +70,8 @@ type CurrentAffairsSource = {
 };
 
 type ManualArticleDraft = {
+  mainSection: string;
+  topicCategory: string;
   headlineEn: string;
   headlineHi: string;
   category: string;
@@ -136,11 +152,27 @@ function formatDate(value: string | null) {
   });
 }
 
+const MAIN_SECTIONS = [
+  { id: "daily_current_affairs", label: "Daily Current Affairs" },
+  { id: "news_analysis_editorials", label: "News Analysis & Editorials" },
+  { id: "topic_wise_current_affairs", label: "Topic-wise Current Affairs" },
+  { id: "monthly_current_affairs", label: "Monthly Current Affairs" },
+  { id: "bihar_current_affairs", label: "Bihar Current Affairs" },
+  { id: "pdfs_downloads", label: "PDFs & Downloads" },
+];
+const TOPIC_CATEGORIES = [
+  { id: "national", label: "National Affairs" }, { id: "international", label: "International Affairs" },
+  { id: "polity", label: "Polity & Governance" }, { id: "economy", label: "Economy" },
+  { id: "banking", label: "Banking & Finance" }, { id: "science", label: "Science & Technology" },
+  { id: "environment", label: "Environment" }, { id: "defence", label: "Defence & Security" },
+  { id: "reports", label: "Reports & Indices" }, { id: "schemes", label: "Government Schemes" },
+  { id: "sports", label: "Sports" }, { id: "bihar", label: "Bihar" },
+];
 function labelCategory(value: string | null) {
-  if (value === "education") return "Education & Exams";
-  if (value === "international") return "International";
-  if (value === "bihar") return "Bihar Special";
-  return "National Affairs";
+  return TOPIC_CATEGORIES.find((entry) => entry.id === value)?.label || value || "Uncategorised";
+}
+function labelSection(value: string | null) {
+  return MAIN_SECTIONS.find((entry) => entry.id === value)?.label || "Daily Current Affairs";
 }
 
 function readableExcerpt(value: string | null) {
@@ -159,6 +191,10 @@ function readableExcerpt(value: string | null) {
 export default function AdminCurrentAffairsPage() {
   const router = useRouter();
   const [items, setItems] = useState<CurrentAffairsItem[]>([]);
+  const [resources, setResources] = useState<CurrentAffairsResource[]>([]);
+  const [resourceDraft, setResourceDraft] = useState({ sectionType: "monthly_current_affairs" as "monthly_current_affairs" | "pdfs_downloads", resourceType: "monthly_compilation", title: "", titleHi: "", description: "", descriptionHi: "", fileUrl: "", month: String(new Date().getMonth() + 1), year: String(new Date().getFullYear()) });
+  const [savingResource, setSavingResource] = useState(false);
+  const [resourceError, setResourceError] = useState("");
   const [sources, setSources] = useState<CurrentAffairsSource[]>([]);
   const [filter, setFilter] = useState<"all" | "drafts" | ItemStatus>("pending");
   const [search, setSearch] = useState("");
@@ -180,9 +216,10 @@ export default function AdminCurrentAffairsPage() {
   const [savingManual, setSavingManual] = useState(false);
   const [manualError, setManualError] = useState("");
   const [manualDraft, setManualDraft] = useState<ManualArticleDraft>({
+    mainSection: "daily_current_affairs",
+    topicCategory: "national",
     headlineEn: "",
     headlineHi: "",
-    category: "national",
     sourceName: "",
     sourceUrl: "",
     publishedDate: "",
@@ -202,19 +239,20 @@ export default function AdminCurrentAffairsPage() {
       return;
     }
 
-    const [itemResult, sourceResult] = await Promise.all([
+    const [itemResult, sourceResult, resourceResult] = await Promise.all([
       supabase
         .from("current_affairs_items")
-        .select("id,title,title_hi,summary,summary_hi,source_excerpt,key_facts,exam_relevance,editorial_note,ai_generation_status,ai_model,ai_generated_at,category,source_name,source_url,original_published_at,fetched_at,status,approved_at")
+        .select("id,title,title_hi,summary,summary_hi,source_excerpt,key_facts,exam_relevance,editorial_note,ai_generation_status,ai_model,ai_generated_at,category,main_section,topic_category,news_background,why_in_news,key_developments,significance,challenges,way_forward,source_name,source_url,original_published_at,fetched_at,status,approved_at")
         .order("fetched_at", { ascending: false })
         .limit(150),
       supabase
         .from("current_affairs_sources")
         .select("id,source_name,source_url,is_active,last_checked_at,last_success_at,last_error")
         .order("source_name", { ascending: true }),
+      supabase.from("current_affairs_resources").select("id,section_type,resource_type,title,title_hi,description,description_hi,file_url,month,year,status,published_at").order("created_at", { ascending: false }),
     ]);
 
-    if (itemResult.error || sourceResult.error) {
+    if (itemResult.error || sourceResult.error || resourceResult.error) {
       setError("Could not load the Current Affairs queue. Check administrator permissions.");
       setLoading(false);
       return;
@@ -222,6 +260,7 @@ export default function AdminCurrentAffairsPage() {
 
     setItems((itemResult.data || []) as CurrentAffairsItem[]);
     setSources((sourceResult.data || []) as CurrentAffairsSource[]);
+    setResources((resourceResult.data || []) as CurrentAffairsResource[]);
     setError("");
     setLoading(false);
   }, []);
@@ -236,6 +275,8 @@ export default function AdminCurrentAffairsPage() {
     setManualDraft({
       headlineEn: "",
       headlineHi: "",
+      mainSection: "daily_current_affairs",
+      topicCategory: "national",
       category: "national",
       sourceName: "",
       sourceUrl: "",
@@ -263,7 +304,7 @@ export default function AdminCurrentAffairsPage() {
       return;
     }
 
-    if (!manualDraft.category || !["national", "international", "education", "bihar"].includes(manualDraft.category)) {
+    if (!TOPIC_CATEGORIES.some((entry) => entry.id === manualDraft.topicCategory)) {
       setManualError("Please select a Current Affairs category.");
       return;
     }
@@ -310,7 +351,9 @@ export default function AdminCurrentAffairsPage() {
       .insert({
         title: manualDraft.headlineEn.trim(),
         title_hi: manualDraft.headlineHi.trim(),
-        category: manualDraft.category,
+        category: manualDraft.topicCategory,
+        main_section: manualDraft.mainSection,
+        topic_category: manualDraft.topicCategory,
         source_name: manualDraft.sourceName.trim(),
         source_url: parsedSourceUrl.toString(),
         original_published_at: originalDate,
@@ -670,13 +713,7 @@ export default function AdminCurrentAffairsPage() {
       if (!response.ok) throw new Error(result.error || "Collection could not be started.");
 
       const failed = (result.results || []).filter((entry: { success: boolean }) => !entry.success).length;
-      const categoryNames: Record<string, string> = {
-        national: "National Affairs",
-        international: "International Affairs",
-        education: "Education & Exams",
-        bihar: "Bihar Special",
-      };
-      const selectedNames = collectionCategories.map((category) => categoryNames[category]).join(", ");
+      const selectedNames = collectionCategories.map((category) => labelCategory(category)).join(", ");
       setMessage(
         "Collection finished for " + selectedNames + ": " +
         result.checked + " active sources checked, " +
@@ -714,7 +751,7 @@ export default function AdminCurrentAffairsPage() {
                   onClick={() => setShowCollectionOptions((open) => !open)}
                   aria-expanded={showCollectionOptions}
                 >
-                  Categories ({collectionCategories.length}/4) ▾
+                  Topics ({collectionCategories.length}/12) ▾
                 </button>
                 <button className={styles.primaryButton} onClick={runCollection} disabled={collecting || collectionCategories.length === 0}>
                   {collecting ? "Collecting updates..." : "↻ Run collection now"}
@@ -726,12 +763,7 @@ export default function AdminCurrentAffairsPage() {
                       <button type="button" className={styles.collectionClose} onClick={() => setShowCollectionOptions(false)}>×</button>
                     </div>
                     <p>All active sources are checked. Only updates classified into selected categories are added to the queue.</p>
-                    {[
-                      { id: "national", label: "National Affairs" },
-                      { id: "international", label: "International Affairs" },
-                      { id: "education", label: "Education & Exams" },
-                      { id: "bihar", label: "Bihar Special" },
-                    ].map((category) => (
+                    {TOPIC_CATEGORIES.map((category) => (
                       <label className={styles.collectionOption} key={category.id}>
                         <input
                           type="checkbox"
@@ -742,7 +774,7 @@ export default function AdminCurrentAffairsPage() {
                       </label>
                     ))}
                     <div className={styles.collectionOptionActions}>
-                      <button type="button" onClick={() => setCollectionCategories(["national", "international", "education", "bihar"])}>Select all</button>
+                      <button type="button" onClick={() => setCollectionCategories(TOPIC_CATEGORIES.map((category) => category.id))}>Select all</button>
                       <button type="button" onClick={() => setCollectionCategories([])}>Clear</button>
                     </div>
                   </div>
@@ -786,12 +818,15 @@ export default function AdminCurrentAffairsPage() {
                   <input value={manualDraft.headlineHi} onChange={(event) => setManualDraft({ ...manualDraft, headlineHi: event.target.value })} placeholder="समाचार का शीर्षक लिखें" />
                 </label>
                 <label className={styles.editorField}>
-                  <span>Category *</span>
-                  <select value={manualDraft.category} onChange={(event) => setManualDraft({ ...manualDraft, category: event.target.value })}>
-                    <option value="national">National Affairs</option>
-                    <option value="international">International Affairs</option>
-                    <option value="education">Education & Exams</option>
-                    <option value="bihar">Bihar Special</option>
+                  <span>Main section *</span>
+                  <select value={manualDraft.mainSection} onChange={(event) => setManualDraft({ ...manualDraft, mainSection: event.target.value })}>
+                    {MAIN_SECTIONS.map((section) => <option key={section.id} value={section.id}>{section.label}</option>)}
+                  </select>
+                </label>
+                <label className={styles.editorField}>
+                  <span>Topic / subcategory *</span>
+                  <select value={manualDraft.topicCategory} onChange={(event) => setManualDraft({ ...manualDraft, topicCategory: event.target.value })}>
+                    {TOPIC_CATEGORIES.map((topic) => <option key={topic.id} value={topic.id}>{topic.label}</option>)}
                   </select>
                 </label>
                 <label className={styles.editorField}>
@@ -983,7 +1018,7 @@ export default function AdminCurrentAffairsPage() {
                 {visibleItems.map((item) => (
                   <article className={styles.item} key={item.id}>
                     <div className={styles.itemTop}>
-                      <span className={styles.category}>{labelCategory(item.category)}</span>
+                      <span className={styles.category}>{labelSection(item.main_section)} · {labelCategory(item.topic_category || item.category)}</span>
                       <span className={styles.status + " " + styles[item.status]}>
                         {isSavedEditorialDraft(item) && item.status === "pending" ? "Draft · not published" : item.status}
                       </span>
