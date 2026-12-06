@@ -206,7 +206,7 @@ export default function AdminCurrentAffairsPage() {
   const router = useRouter();
   const [items, setItems] = useState<CurrentAffairsItem[]>([]);
   const [resources, setResources] = useState<CurrentAffairsResource[]>([]);
-  const [resourceDraft, setResourceDraft] = useState({ sectionType: "monthly_current_affairs" as "monthly_current_affairs" | "pdfs_downloads", resourceType: "monthly_compilation", accessType: "free" as "free" | "paid", price: "0", title: "", titleHi: "", description: "", descriptionHi: "", fileUrl: "", coverImageUrl: "", month: String(new Date().getMonth() + 1), year: String(new Date().getFullYear()) });
+  const [resourceDraft, setResourceDraft] = useState({ sectionType: "monthly_current_affairs" as "monthly_current_affairs" | "pdfs_downloads", resourceType: "monthly_compilation", accessType: "free" as "free" | "paid", price: "0", title: "", titleHi: "", description: "", descriptionHi: "", fileUrl: "", coverImageUrl: "", sampleFileUrl: "", examCategories: "", month: String(new Date().getMonth() + 1), year: String(new Date().getFullYear()) });
   const [savingResource, setSavingResource] = useState(false);
   const [resourceFile, setResourceFile] = useState<File | null>(null);
   const [resourceError, setResourceError] = useState("");
@@ -762,6 +762,8 @@ export default function AdminCurrentAffairsPage() {
         access_type: resourceDraft.accessType,
         price: isPaid ? Number(resourceDraft.price) : 0,
         cover_image_url: resourceDraft.coverImageUrl.trim() || null,
+        sample_file_url: resourceDraft.sampleFileUrl.trim() || null,
+        exam_categories: resourceDraft.examCategories.split(",").map((value) => value.trim()).filter(Boolean),
         month: isMonthly ? Number(resourceDraft.month) : null,
         year: isMonthly ? Number(resourceDraft.year) : null,
         created_by: auth.user.id,
@@ -770,7 +772,7 @@ export default function AdminCurrentAffairsPage() {
 
       if (insertError) throw insertError;
       setResources((current) => [data as CurrentAffairsResource, ...current]);
-      setResourceDraft({ sectionType: "monthly_current_affairs", resourceType: "monthly_compilation", accessType: "free", price: "0", title: "", titleHi: "", description: "", descriptionHi: "", fileUrl: "", coverImageUrl: "", month: String(new Date().getMonth() + 1), year: String(new Date().getFullYear()) });
+      setResourceDraft({ sectionType: "monthly_current_affairs", resourceType: "monthly_compilation", accessType: "free", price: "0", title: "", titleHi: "", description: "", descriptionHi: "", fileUrl: "", coverImageUrl: "", sampleFileUrl: "", examCategories: "", month: String(new Date().getMonth() + 1), year: String(new Date().getFullYear()) });
       setResourceFile(null);
       const fileInput = document.getElementById("current-affairs-pdf") as HTMLInputElement | null;
       if (fileInput) fileInput.value = "";
@@ -1292,6 +1294,8 @@ export default function AdminCurrentAffairsPage() {
               <label className={styles.editorField}><span>Access type *</span><select value={resourceDraft.accessType} onChange={(event) => setResourceDraft({ ...resourceDraft, accessType: event.target.value as "free" | "paid", price: event.target.value === "free" ? "0" : resourceDraft.price === "0" ? "99" : resourceDraft.price })}><option value="free">Free PDF</option><option value="paid">Premium eBook (Paid)</option></select></label>
               {resourceDraft.accessType === "paid" && <label className={styles.editorField}><span>eBook price (₹) *</span><input type="number" min="1" step="1" value={resourceDraft.price} onChange={(event) => setResourceDraft({ ...resourceDraft, price: event.target.value })} /></label>}
               <label className={styles.editorField}><span>Cover image URL (HTTPS)</span><input type="url" value={resourceDraft.coverImageUrl} onChange={(event) => setResourceDraft({ ...resourceDraft, coverImageUrl: event.target.value })} placeholder="https://..." /></label>
+              <label className={styles.editorField}><span>Free sample PDF URL (HTTPS, optional)</span><input type="url" value={resourceDraft.sampleFileUrl} onChange={(event) => setResourceDraft({ ...resourceDraft, sampleFileUrl: event.target.value })} placeholder="https://..." /></label>
+              <label className={styles.editorField}><span>Exam categories (comma separated)</span><input value={resourceDraft.examCategories} onChange={(event) => setResourceDraft({ ...resourceDraft, examCategories: event.target.value })} placeholder="UPSC, BPSC, SSC, Banking" /></label>
               <label className={styles.editorField}><span>Resource title (English) *</span><input value={resourceDraft.title} onChange={(event) => setResourceDraft({ ...resourceDraft, title: event.target.value })} placeholder="e.g. November 2026 Current Affairs" /></label>
               <label className={styles.editorField}><span>Resource title (Hindi)</span><input value={resourceDraft.titleHi} onChange={(event) => setResourceDraft({ ...resourceDraft, titleHi: event.target.value })} placeholder="हिंदी शीर्षक" /></label>
               {resourceDraft.sectionType === "monthly_current_affairs" && <>
