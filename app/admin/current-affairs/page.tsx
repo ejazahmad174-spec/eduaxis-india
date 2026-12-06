@@ -207,6 +207,7 @@ export default function AdminCurrentAffairsPage() {
   const [resources, setResources] = useState<CurrentAffairsResource[]>([]);
   const [resourceDraft, setResourceDraft] = useState({ sectionType: "monthly_current_affairs" as "monthly_current_affairs" | "pdfs_downloads", resourceType: "monthly_compilation", title: "", titleHi: "", description: "", descriptionHi: "", fileUrl: "", month: String(new Date().getMonth() + 1), year: String(new Date().getFullYear()) });
   const [savingResource, setSavingResource] = useState(false);
+  const [resourceFile, setResourceFile] = useState<File | null>(null);
   const [resourceError, setResourceError] = useState("");
   const [sources, setSources] = useState<CurrentAffairsSource[]>([]);
   const [filter, setFilter] = useState<"all" | "drafts" | ItemStatus>("pending");
@@ -690,41 +691,81 @@ export default function AdminCurrentAffairsPage() {
   async function saveResource() {
     if (!supabase || savingResource) return;
     setResourceError("");
-    if (!resourceDraft.title.trim() || !resourceDraft.fileUrl.trim()) {
-      setResourceError("Enter a resource title and a PDF/download URL.");
+
+    if (!resourceDraft.title.trim()) {
+      setResourceError("Please enter a resource title.");
       return;
     }
-    let parsed: URL;
-    try {
-      parsed = new URL(resourceDraft.fileUrl.trim());
-      if (parsed.protocol !== "https:") throw new Error("HTTPS required");
-    } catch {
-      setResourceError("Enter a valid HTTPS resource URL.");
+    if (!resourceFile && !resourceDraft.fileUrl.trim()) {
+      setResourceError("Please select a PDF file from your computer or provide an existing HTTPS PDF link.");
       return;
     }
-    const { data: auth } = await supabase.auth.getUser();
+    if (resourceFile && (resourceFile.type !== "application/pdf" && !resourceFile.name.toLowerCase().endsWith(".pdf"))) {
+      setResourceError("Only PDF files are allowed.");
+      return;
+    }
+    if (resourceFile && resourceFile.size > 20 * 1024 * 1024) {
+      setResourceError("The PDF must be 20 MB or smaller.");
+      return;
+    }
+
+    let externalUrl = "";
+    if (!resourceFile) {
+      try {
+        const parsed = new URL(resourceDraft.fileUrl.trim());
+        if (parsed.protocol !== "https:") throw new Error("HTTPS required");
+        externalUrl = parsed.toString();
+      } catch {
+        setResourceError("Enter a valid HTTPS PDF URL.");
+        return;
+      }
+    }
+
     setSavingResource(true);
-    const isMonthly = resourceDraft.sectionType === "monthly_current_affairs";
-    const { data, error: insertError } = await supabase.from("current_affairs_resources").insert({
-      section_type: resourceDraft.sectionType,
-      resource_type: isMonthly ? "monthly_compilation" : resourceDraft.resourceType,
-      title: resourceDraft.title.trim(),
-      title_hi: resourceDraft.titleHi.trim() || null,
-      description: resourceDraft.description.trim() || null,
-      description_hi: resourceDraft.descriptionHi.trim() || null,
-      file_url: parsed.toString(),
-      month: isMonthly ? Number(resourceDraft.month) : null,
-      year: isMonthly ? Number(resourceDraft.year) : null,
-      created_by: auth.user?.id || null,
-      status: "pending",
-    }).select("id,section_type,resource_type,title,title_hi,description,description_hi,file_url,month,year,status,published_at").single();
-    if (insertError) setResourceError("Could not save resource: " + insertError.message);
-    else {
+    let uploadedPath = "";
+    try {
+      const { data: auth, error: authError } = await supabase.auth.getUser();
+      if (authError || !auth.user) throw new Error("Your admin session has expired. Please sign in again.");
+
+      let finalFileUrl = externalUrl;
+      if (resourceFile) {
+        const safeName = resourceFile.name.toLowerCase().replace(/[^a-z0-9.-]/g, "-");
+        uploadedPath = `current-affairs/${auth.user.id}/${Date.now()}-${safeName}`;
+        const { error: uploadError } = await supabase.storage
+          .from("current-affairs-pdfs")
+          .upload(uploadedPath, resourceFile, { contentType: "application/pdf", upsert: false });
+        if (uploadError) throw uploadError;
+        finalFileUrl = supabase.storage.from("current-affairs-pdfs").getPublicUrl(uploadedPath).data.publicUrl;
+      }
+
+      const isMonthly = resourceDraft.sectionType === "monthly_current_affairs";
+      const { data, error: insertError } = await supabase.from("current_affairs_resources").insert({
+        section_type: resourceDraft.sectionType,
+        resource_type: isMonthly ? "monthly_compilation" : resourceDraft.resourceType,
+        title: resourceDraft.title.trim(),
+        title_hi: resourceDraft.titleHi.trim() || null,
+        description: resourceDraft.description.trim() || null,
+        description_hi: resourceDraft.descriptionHi.trim() || null,
+        file_url: finalFileUrl,
+        month: isMonthly ? Number(resourceDraft.month) : null,
+        year: isMonthly ? Number(resourceDraft.year) : null,
+        created_by: auth.user.id,
+        status: "pending",
+      }).select("id,section_type,resource_type,title,title_hi,description,description_hi,file_url,month,year,status,published_at").single();
+
+      if (insertError) throw insertError;
       setResources((current) => [data as CurrentAffairsResource, ...current]);
       setResourceDraft({ sectionType: "monthly_current_affairs", resourceType: "monthly_compilation", title: "", titleHi: "", description: "", descriptionHi: "", fileUrl: "", month: String(new Date().getMonth() + 1), year: String(new Date().getFullYear()) });
-      setMessage("Resource saved as Pending. It will appear publicly only after approval.");
+      setResourceFile(null);
+      const fileInput = document.getElementById("current-affairs-pdf") as HTMLInputElement | null;
+      if (fileInput) fileInput.value = "";
+      setMessage("PDF uploaded and resource saved as Pending. It will appear publicly only after approval.");
+    } catch (saveError) {
+      if (uploadedPath) await supabase.storage.from("current-affairs-pdfs").remove([uploadedPath]);
+      setResourceError("Could not save resource: " + (saveError instanceof Error ? saveError.message : "Please try again."));
+    } finally {
+      setSavingResource(false);
     }
-    setSavingResource(false);
   }
 
   async function changeResourceStatus(resource: CurrentAffairsResource, status: ItemStatus) {
@@ -1241,9 +1282,29 @@ export default function AdminCurrentAffairsPage() {
               </>}
               <label className={styles.editorField}><span>Description (English)</span><textarea rows={3} value={resourceDraft.description} onChange={(event) => setResourceDraft({ ...resourceDraft, description: event.target.value })} /></label>
               <label className={styles.editorField}><span>Description (Hindi)</span><textarea rows={3} value={resourceDraft.descriptionHi} onChange={(event) => setResourceDraft({ ...resourceDraft, descriptionHi: event.target.value })} /></label>
-              <label className={styles.editorField + " " + styles.fullWidth}><span>PDF / Download URL (HTTPS) *</span><input type="url" value={resourceDraft.fileUrl} onChange={(event) => setResourceDraft({ ...resourceDraft, fileUrl: event.target.value })} placeholder="https://..." /></label>
+              <label className={styles.editorField + " " + styles.fullWidth}>
+                <span>Upload PDF from your computer *</span>
+                <input
+                  id="current-affairs-pdf"
+                  type="file"
+                  accept="application/pdf,.pdf"
+                  onChange={(event) => setResourceFile(event.target.files?.[0] || null)}
+                />
+                <small>Choose the PDF you created. Maximum file size: 20 MB. The file will upload directly to EduAxis Storage.</small>
+                {resourceFile && <small>Selected: {resourceFile.name} · {(resourceFile.size / (1024 * 1024)).toFixed(2)} MB</small>}
+              </label>
+              <details className={styles.sourceDetails}>
+                <summary>Or use an existing PDF link (optional)</summary>
+                <label className={styles.editorField + " " + styles.fullWidth}>
+                  <span>External PDF URL (HTTPS)</span>
+                  <input type="url" value={resourceDraft.fileUrl} onChange={(event) => setResourceDraft({ ...resourceDraft, fileUrl: event.target.value })} placeholder="https://..." />
+                </label>
+              </details>
             </div>
-            <div className={styles.editorActions}><button className={styles.publishButton} onClick={saveResource} disabled={savingResource}>{savingResource ? "Saving resource..." : "Save resource as pending"}</button><span className={styles.editorHint}>Only publish after checking the file link and its contents.</span></div>
+            <div className={styles.editorActions}>
+              <button className={styles.publishButton} onClick={saveResource} disabled={savingResource}>{savingResource ? (resourceFile ? "Uploading PDF..." : "Saving resource...") : "Upload PDF & Save as Pending"}</button>
+              <span className={styles.editorHint}>Check the uploaded PDF before publishing. Only published resources appear to students.</span>
+            </div>
             <div className={styles.sourceList} style={{marginTop:18}}>
               {resources.map((resource) => <article className={styles.source} key={resource.id}>
                 <div className={styles.sourceInfo}>
