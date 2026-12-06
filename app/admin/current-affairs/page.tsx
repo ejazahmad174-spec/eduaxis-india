@@ -40,6 +40,8 @@ type CurrentAffairsItem = {
 };
 
 type EditorialDraft = {
+  mainSection: string;
+  topicCategory: string;
   headlineEn: string;
   headlineHi: string;
   summaryEn: string;
@@ -202,9 +204,7 @@ export default function AdminCurrentAffairsPage() {
   const [busy, setBusy] = useState("");
   const [collecting, setCollecting] = useState(false);
   const [showCollectionOptions, setShowCollectionOptions] = useState(false);
-  const [collectionCategories, setCollectionCategories] = useState<string[]>([
-    "national", "international", "education", "bihar",
-  ]);
+  const [collectionCategories, setCollectionCategories] = useState<string[]>(TOPIC_CATEGORIES.map((category) => category.id));
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [editingItemId, setEditingItemId] = useState("");
@@ -369,7 +369,7 @@ export default function AdminCurrentAffairsPage() {
         status: "pending",
         approved_at: null,
       })
-      .select("id,title,title_hi,summary,summary_hi,source_excerpt,key_facts,exam_relevance,editorial_note,ai_generation_status,ai_model,ai_generated_at,category,source_name,source_url,original_published_at,fetched_at,status,approved_at")
+      .select("id,title,title_hi,summary,summary_hi,source_excerpt,key_facts,exam_relevance,editorial_note,ai_generation_status,ai_model,ai_generated_at,category,main_section,topic_category,news_background,why_in_news,key_developments,significance,challenges,way_forward,source_name,source_url,original_published_at,fetched_at,status,approved_at")
       .single();
 
     if (insertError) {
@@ -452,6 +452,8 @@ export default function AdminCurrentAffairsPage() {
     setShowManualForm(false);
     setEditingItemId(item.id);
     setDraft({
+      mainSection: item.main_section || "daily_current_affairs",
+      topicCategory: item.topic_category || item.category || "national",
       headlineEn: item.title || "",
       headlineHi: item.title_hi || "",
       summaryEn: ["generated", "edited", "manual", "needs_review"].includes(item.ai_generation_status) ? item.summary || "" : "",
@@ -572,6 +574,9 @@ export default function AdminCurrentAffairsPage() {
       .update({
         title: draft.headlineEn.trim(),
         title_hi: draft.headlineHi.trim(),
+        main_section: draft.mainSection,
+        topic_category: draft.topicCategory,
+        category: draft.topicCategory,
         summary: draft.summaryEn.trim(),
         summary_hi: draft.summaryHi.trim(),
         key_facts: facts,
@@ -583,7 +588,7 @@ export default function AdminCurrentAffairsPage() {
         updated_at: new Date().toISOString(),
       })
       .eq("id", editingItemId)
-      .select("id,title,title_hi,summary,summary_hi,source_excerpt,key_facts,exam_relevance,editorial_note,ai_generation_status,ai_model,ai_generated_at,category,source_name,source_url,original_published_at,fetched_at,status,approved_at")
+      .select("id,title,title_hi,summary,summary_hi,source_excerpt,key_facts,exam_relevance,editorial_note,ai_generation_status,ai_model,ai_generated_at,category,main_section,topic_category,news_background,why_in_news,key_developments,significance,challenges,way_forward,source_name,source_url,original_published_at,fetched_at,status,approved_at")
       .single();
 
     if (saveError) {
@@ -636,7 +641,7 @@ export default function AdminCurrentAffairsPage() {
         updated_at: now,
       })
       .eq("id", item.id)
-      .select("id,title,title_hi,summary,summary_hi,source_excerpt,key_facts,exam_relevance,editorial_note,ai_generation_status,ai_model,ai_generated_at,category,source_name,source_url,original_published_at,fetched_at,status,approved_at")
+      .select("id,title,title_hi,summary,summary_hi,source_excerpt,key_facts,exam_relevance,editorial_note,ai_generation_status,ai_model,ai_generated_at,category,main_section,topic_category,news_background,why_in_news,key_developments,significance,challenges,way_forward,source_name,source_url,original_published_at,fetched_at,status,approved_at")
       .single();
 
     if (updateError) {
@@ -925,6 +930,18 @@ export default function AdminCurrentAffairsPage() {
                 <label className={styles.editorField}>
                   <span>Headline (Hindi)</span>
                   <input value={draft.headlineHi} onChange={(event) => setDraft({ ...draft, headlineHi: event.target.value })} />
+                </label>
+                <label className={styles.editorField}>
+                  <span>Main section</span>
+                  <select value={draft.mainSection} onChange={(event) => setDraft({ ...draft, mainSection: event.target.value })}>
+                    {MAIN_SECTIONS.map((section) => <option key={section.id} value={section.id}>{section.label}</option>)}
+                  </select>
+                </label>
+                <label className={styles.editorField}>
+                  <span>Topic / subcategory</span>
+                  <select value={draft.topicCategory} onChange={(event) => setDraft({ ...draft, topicCategory: event.target.value })}>
+                    {TOPIC_CATEGORIES.map((topic) => <option key={topic.id} value={topic.id}>{topic.label}</option>)}
+                  </select>
                 </label>
                 <label className={styles.editorField}>
                   <span>Short summary (English)</span>
