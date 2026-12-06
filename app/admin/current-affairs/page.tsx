@@ -133,14 +133,11 @@ function isSavedEditorialDraft(item: CurrentAffairsItem) {
 
 function getPublicationIssues(item: CurrentAffairsItem) {
   const issues: string[] = [];
-  const englishCount = countSentences(item.summary || "");
   const hindiCount = countSentences(item.summary_hi || "", true);
   const factsCount = Array.isArray(item.key_facts) ? item.key_facts.length : 0;
 
   if (!item.title?.trim()) issues.push("English headline is missing");
   if (!item.title_hi?.trim()) issues.push("Hindi headline is missing");
-  if (englishCount < 3) issues.push("English summary needs at least 3 sentences");
-  else if (englishCount > 4) issues.push("English summary must be shortened to 3–4 sentences");
   if (hindiCount < 3) issues.push("Hindi summary needs at least 3 sentences");
   else if (hindiCount > 4) issues.push("Hindi summary must be shortened to 3–4 sentences");
   if (factsCount < 2) issues.push("Add at least 2 key facts (one per line)");
@@ -307,6 +304,42 @@ export default function AdminCurrentAffairsPage() {
     setTimeout(() => {
       document.getElementById("manual-current-affairs-form")?.scrollIntoView({ behavior: "smooth", block: "start" });
     }, 0);
+  }
+
+
+  async function translateToHindi(text: string): Promise<string> {
+    const { data: sessionData, error: sessionError } = await supabase!.auth.getSession();
+    const token = sessionData.session?.access_token;
+    if (sessionError || !token) throw new Error("Your admin session has expired. Please sign in again.");
+    const response = await fetch("/api/admin/current-affairs/translate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+      body: JSON.stringify({ text }),
+      cache: "no-store",
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || "Hindi translation failed.");
+    if (typeof result.translatedText !== "string" || !result.translatedText.trim()) throw new Error("The translation service returned an empty result.");
+    return result.translatedText.trim();
+  }
+
+  async function translateManualHeadline() {
+    try { setMessage("Translating English headline to Hindi..."); const value = await translateToHindi(manualDraft.headlineEn); setManualDraft((v) => ({ ...v, headlineHi: value })); setMessage("Hindi headline generated. Please review it."); }
+    catch (e) { setManualError(e instanceof Error ? e.message : "Hindi translation failed."); setMessage(""); }
+  }
+  async function translateManualSummary() {
+    try { setMessage("Translating English summary to Hindi..."); const value = await translateToHindi(manualDraft.summaryEn); setManualDraft((v) => ({ ...v, summaryHi: value })); setMessage("Hindi summary generated. Please review it."); }
+    catch (e) { setManualError(e instanceof Error ? e.message : "Hindi translation failed."); setMessage(""); }
+  }
+  async function translateEditorHeadline() {
+    if (!draft) return;
+    try { setMessage("Translating English headline to Hindi..."); const value = await translateToHindi(draft.headlineEn); setDraft((v) => v ? { ...v, headlineHi: value } : v); setMessage("Hindi headline generated. Please review it."); }
+    catch (e) { setEditorError(e instanceof Error ? e.message : "Hindi translation failed."); setMessage(""); }
+  }
+  async function translateEditorSummary() {
+    if (!draft) return;
+    try { setMessage("Translating English summary to Hindi..."); const value = await translateToHindi(draft.summaryEn); setDraft((v) => v ? { ...v, summaryHi: value } : v); setMessage("Hindi summary generated. Please review it."); }
+    catch (e) { setEditorError(e instanceof Error ? e.message : "Hindi translation failed."); setMessage(""); }
   }
 
   async function saveManualArticle() {
@@ -560,9 +593,7 @@ export default function AdminCurrentAffairsPage() {
     if (!supabase || !editingItemId || !draft || savingDraft) return;
 
     const facts = parseKeyFacts(draft.keyFactsText);
-    const englishSentences = countSentences(draft.summaryEn);
     const hindiSentences = countSentences(draft.summaryHi, true);
-    const englishWords = draft.summaryEn.trim().split(/\s+/).filter(Boolean).length;
 
     if (!draft.headlineEn.trim() || !draft.headlineHi.trim()) {
       setEditorError("Enter both English and Hindi headlines.");
@@ -572,12 +603,8 @@ export default function AdminCurrentAffairsPage() {
       setEditorError("Enter both English and Hindi summaries before saving this draft.");
       return;
     }
-    if (englishSentences > 8 || hindiSentences > 8) {
-      setEditorError("Please keep each draft to eight sentences or fewer. For publication, use 3–4 concise sentences in each language.");
-      return;
-    }
-    if (englishWords > 150) {
-      setEditorError("Please keep the English draft under 150 words. The recommended publishing length is 50–80 words.");
+    if (hindiSentences > 8) {
+      setEditorError("Please keep the Hindi draft to eight sentences or fewer.");
       return;
     }
     if (facts.length > 5) {
@@ -968,6 +995,7 @@ export default function AdminCurrentAffairsPage() {
                 <label className={styles.editorField}>
                   <span>Headline (English) *</span>
                   <input value={manualDraft.headlineEn} onChange={(event) => setManualDraft({ ...manualDraft, headlineEn: event.target.value })} placeholder="Enter a clear news headline" />
+                  <button type="button" className={styles.secondaryButton} onClick={translateManualHeadline} disabled={!manualDraft.headlineEn.trim()}>Translate headline to Hindi</button>
                 </label>
                 <label className={styles.editorField}>
                   <span>Headline (Hindi) *</span>
@@ -1007,8 +1035,9 @@ export default function AdminCurrentAffairsPage() {
                 </label>
                 <label className={styles.editorField}>
                   <span>Short summary (English) *</span>
-                  <textarea rows={5} value={manualDraft.summaryEn} onChange={(event) => setManualDraft({ ...manualDraft, summaryEn: event.target.value })} placeholder="Write your own summary. Aim for 3–4 concise sentences." />
+                  <textarea rows={5} value={manualDraft.summaryEn} onChange={(event) => setManualDraft({ ...manualDraft, summaryEn: event.target.value })} placeholder="Write an English summary of any suitable length." />
                   <small>{manualDraft.summaryEn.trim() ? manualDraft.summaryEn.trim().split(/\s+/).filter(Boolean).length : 0} words · {countSentences(manualDraft.summaryEn)} sentences</small>
+                  <button type="button" className={styles.secondaryButton} onClick={translateManualSummary} disabled={!manualDraft.summaryEn.trim()}>Translate summary to Hindi</button>
                 </label>
                 <label className={styles.editorField}>
                   <span>संक्षिप्त सारांश (हिंदी) *</span>
@@ -1071,13 +1100,13 @@ export default function AdminCurrentAffairsPage() {
                   {generating ? "Generating bilingual draft..." : "✦ Generate AI summary"}
                 </button>
                 <span className={styles.editorHint}>
-                  Publish standard: 3–4 sentences per language · 2–5 key facts
+                  English summary: any length · Hindi summary: 3–4 sentences · 2–5 key facts
                 </span>
               </div>
 
               <div className={styles.publishGuidance}>
                 <strong>Publishing checklist</strong>
-                <span>Use 3–4 sentences in English and Hindi, 2–5 key facts, exam relevance, and verified source details.</span>
+                <span>English summary has no sentence or word-count limit. Keep the Hindi summary concise, add 2–5 key facts, exam relevance, and verify the source.</span>
                 <small>You can save an incomplete draft and complete it later.</small>
               </div>
 
@@ -1085,6 +1114,7 @@ export default function AdminCurrentAffairsPage() {
                 <label className={styles.editorField}>
                   <span>Headline (English)</span>
                   <input value={draft.headlineEn} onChange={(event) => setDraft({ ...draft, headlineEn: event.target.value })} />
+                  <button type="button" className={styles.secondaryButton} onClick={translateEditorHeadline} disabled={!draft.headlineEn.trim()}>Translate headline to Hindi</button>
                 </label>
                 <label className={styles.editorField}>
                   <span>Headline (Hindi)</span>
@@ -1112,8 +1142,9 @@ export default function AdminCurrentAffairsPage() {
                 </>}
                 <label className={styles.editorField}>
                   <span>Short summary (English)</span>
-                  <textarea rows={5} value={draft.summaryEn} onChange={(event) => setDraft({ ...draft, summaryEn: event.target.value })} placeholder="Write 3–4 concise sentences (about 40–80 words)." />
+                  <textarea rows={5} value={draft.summaryEn} onChange={(event) => setDraft({ ...draft, summaryEn: event.target.value })} placeholder="Write an English summary of any suitable length." />
                   <small>{draft.summaryEn.trim() ? draft.summaryEn.trim().split(/\s+/).filter(Boolean).length : 0} words · {countSentences(draft.summaryEn)} sentences</small>
+                  <button type="button" className={styles.secondaryButton} onClick={translateEditorSummary} disabled={!draft.summaryEn.trim()}>Translate summary to Hindi</button>
                 </label>
                 <label className={styles.editorField}>
                   <span>संक्षिप्त सारांश (हिंदी)</span>
