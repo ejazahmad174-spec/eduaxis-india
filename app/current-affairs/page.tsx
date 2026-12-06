@@ -125,17 +125,31 @@ export default function CurrentAffairsPage() {
           <div className={styles.examTags} aria-label="Examinations covered">
             {["School Exams", "UPSC", "BPSC", "BPSC TRE", "SSC", "Banking", "Railway", "Teaching Exams", "State PSC"].map((exam) => <span key={exam}>{exam}</span>)}
           </div>
+          <div className={styles.downloadActions}>
+            <Link href="/current-affairs/ebooks" className={styles.inlineAction}>Browse Current Affairs eBooks & PDFs →</Link>
+            <Link href="/current-affairs/my-library" className={styles.inlineAction}>My eBook Library →</Link>
+          </div>
         </header>
 
         <section className={styles.sectionGrid} aria-label="Current affairs sections">
           {sections.map((section) => (
-            <a href={`#${section.id}`} className={styles.sectionCard} key={section.id}>
-              <span className={styles.sectionNumber}>{section.number}</span>
-              <span className={styles.sectionIcon}>{section.icon}</span>
-              <h2>{section.title}</h2>
-              <p>{section.description}</p>
-              <span className={styles.sectionLink}>Explore section ↓</span>
-            </a>
+            section.id === "monthly" || section.id === "downloads" ? (
+              <Link href="/current-affairs/ebooks" className={styles.sectionCard} key={section.id}>
+                <span className={styles.sectionNumber}>{section.number}</span>
+                <span className={styles.sectionIcon}>{section.icon}</span>
+                <h2>{section.title}</h2>
+                <p>{section.description}</p>
+                <span className={styles.sectionLink}>Browse eBooks & PDFs →</span>
+              </Link>
+            ) : (
+              <a href={`#${section.id}`} className={styles.sectionCard} key={section.id}>
+                <span className={styles.sectionNumber}>{section.number}</span>
+                <span className={styles.sectionIcon}>{section.icon}</span>
+                <h2>{section.title}</h2>
+                <p>{section.description}</p>
+                <span className={styles.sectionLink}>Explore section ↓</span>
+              </a>
+            )
           ))}
         </section>
 
