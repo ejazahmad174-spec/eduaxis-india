@@ -49,6 +49,12 @@ type EditorialDraft = {
   keyFactsText: string;
   examRelevance: string;
   editorialNote: string;
+  background: string;
+  whyInNews: string;
+  keyDevelopments: string;
+  significance: string;
+  challenges: string;
+  wayForward: string;
   aiModel: string;
   aiGenerated: boolean;
   needsManualVerification: boolean;
@@ -86,6 +92,12 @@ type ManualArticleDraft = {
   keyFactsText: string;
   examRelevance: string;
   editorialNote: string;
+  background: string;
+  whyInNews: string;
+  keyDevelopments: string;
+  significance: string;
+  challenges: string;
+  wayForward: string;
   verifiedByAdmin: boolean;
 };
 
@@ -287,6 +299,7 @@ export default function AdminCurrentAffairsPage() {
       keyFactsText: "",
       examRelevance: "",
       editorialNote: "",
+      background: "", whyInNews: "", keyDevelopments: "", significance: "", challenges: "", wayForward: "",
       verifiedByAdmin: false,
     });
     setTimeout(() => {
@@ -363,6 +376,12 @@ export default function AdminCurrentAffairsPage() {
         key_facts: facts,
         exam_relevance: manualDraft.examRelevance.trim() || null,
         editorial_note: manualDraft.editorialNote.trim() || null,
+        news_background: manualDraft.background.trim() || null,
+        why_in_news: manualDraft.whyInNews.trim() || null,
+        key_developments: manualDraft.keyDevelopments.trim() || null,
+        significance: manualDraft.significance.trim() || null,
+        challenges: manualDraft.challenges.trim() || null,
+        way_forward: manualDraft.wayForward.trim() || null,
         ai_generation_status: "manual",
         ai_model: null,
         ai_generated_at: null,
@@ -461,6 +480,12 @@ export default function AdminCurrentAffairsPage() {
       keyFactsText: formatSavedKeyFacts(item.key_facts),
       examRelevance: item.exam_relevance || "",
       editorialNote: item.editorial_note || "",
+      background: item.news_background || "",
+      whyInNews: item.why_in_news || "",
+      keyDevelopments: item.key_developments || "",
+      significance: item.significance || "",
+      challenges: item.challenges || "",
+      wayForward: item.way_forward || "",
       aiModel: item.ai_model || "",
       aiGenerated: ["generated", "edited", "needs_review"].includes(item.ai_generation_status),
       needsManualVerification: item.ai_generation_status === "needs_review",
@@ -582,6 +607,12 @@ export default function AdminCurrentAffairsPage() {
         key_facts: facts,
         exam_relevance: draft.examRelevance.trim(),
         editorial_note: draft.editorialNote.trim() || null,
+        news_background: draft.background.trim() || null,
+        why_in_news: draft.whyInNews.trim() || null,
+        key_developments: draft.keyDevelopments.trim() || null,
+        significance: draft.significance.trim() || null,
+        challenges: draft.challenges.trim() || null,
+        way_forward: draft.wayForward.trim() || null,
         ai_generation_status: generationStatus,
         ai_model: draft.aiGenerated ? draft.aiModel || null : null,
         ai_generated_at: draft.aiGenerated ? new Date().toISOString() : null,
@@ -825,7 +856,7 @@ export default function AdminCurrentAffairsPage() {
                 <label className={styles.editorField}>
                   <span>Main section *</span>
                   <select value={manualDraft.mainSection} onChange={(event) => setManualDraft({ ...manualDraft, mainSection: event.target.value })}>
-                    {MAIN_SECTIONS.map((section) => <option key={section.id} value={section.id}>{section.label}</option>)}
+                    {MAIN_SECTIONS.filter((section) => !["monthly_current_affairs", "pdfs_downloads"].includes(section.id)).map((section) => <option key={section.id} value={section.id}>{section.label}</option>)}
                   </select>
                 </label>
                 <label className={styles.editorField}>
@@ -834,6 +865,14 @@ export default function AdminCurrentAffairsPage() {
                     {TOPIC_CATEGORIES.map((topic) => <option key={topic.id} value={topic.id}>{topic.label}</option>)}
                   </select>
                 </label>
+                {manualDraft.mainSection === "news_analysis_editorials" && <>
+                  <label className={styles.editorField}><span>Background</span><textarea rows={3} value={manualDraft.background} onChange={(event) => setManualDraft({ ...manualDraft, background: event.target.value })} /></label>
+                  <label className={styles.editorField}><span>Why in the News?</span><textarea rows={3} value={manualDraft.whyInNews} onChange={(event) => setManualDraft({ ...manualDraft, whyInNews: event.target.value })} /></label>
+                  <label className={styles.editorField}><span>Key Developments</span><textarea rows={3} value={manualDraft.keyDevelopments} onChange={(event) => setManualDraft({ ...manualDraft, keyDevelopments: event.target.value })} /></label>
+                  <label className={styles.editorField}><span>Significance</span><textarea rows={3} value={manualDraft.significance} onChange={(event) => setManualDraft({ ...manualDraft, significance: event.target.value })} /></label>
+                  <label className={styles.editorField}><span>Challenges</span><textarea rows={3} value={manualDraft.challenges} onChange={(event) => setManualDraft({ ...manualDraft, challenges: event.target.value })} /></label>
+                  <label className={styles.editorField}><span>Way Forward</span><textarea rows={3} value={manualDraft.wayForward} onChange={(event) => setManualDraft({ ...manualDraft, wayForward: event.target.value })} /></label>
+                </>}
                 <label className={styles.editorField}>
                   <span>Original publication date</span>
                   <input type="date" value={manualDraft.publishedDate} onChange={(event) => setManualDraft({ ...manualDraft, publishedDate: event.target.value })} />
@@ -943,6 +982,14 @@ export default function AdminCurrentAffairsPage() {
                     {TOPIC_CATEGORIES.map((topic) => <option key={topic.id} value={topic.id}>{topic.label}</option>)}
                   </select>
                 </label>
+                {draft.mainSection === "news_analysis_editorials" && <>
+                  <label className={styles.editorField}><span>Background</span><textarea rows={3} value={draft.background} onChange={(event) => setDraft({ ...draft, background: event.target.value })} /></label>
+                  <label className={styles.editorField}><span>Why in the News?</span><textarea rows={3} value={draft.whyInNews} onChange={(event) => setDraft({ ...draft, whyInNews: event.target.value })} /></label>
+                  <label className={styles.editorField}><span>Key Developments</span><textarea rows={3} value={draft.keyDevelopments} onChange={(event) => setDraft({ ...draft, keyDevelopments: event.target.value })} /></label>
+                  <label className={styles.editorField}><span>Significance</span><textarea rows={3} value={draft.significance} onChange={(event) => setDraft({ ...draft, significance: event.target.value })} /></label>
+                  <label className={styles.editorField}><span>Challenges</span><textarea rows={3} value={draft.challenges} onChange={(event) => setDraft({ ...draft, challenges: event.target.value })} /></label>
+                  <label className={styles.editorField}><span>Way Forward</span><textarea rows={3} value={draft.wayForward} onChange={(event) => setDraft({ ...draft, wayForward: event.target.value })} /></label>
+                </>}
                 <label className={styles.editorField}>
                   <span>Short summary (English)</span>
                   <textarea rows={5} value={draft.summaryEn} onChange={(event) => setDraft({ ...draft, summaryEn: event.target.value })} placeholder="Write 3–4 concise sentences (about 40–80 words)." />
