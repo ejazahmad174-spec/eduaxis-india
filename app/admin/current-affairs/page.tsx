@@ -64,7 +64,8 @@ type EditorialDraft = {
 type CurrentAffairsResource = {
   id: string; section_type: "monthly_current_affairs" | "pdfs_downloads"; resource_type: string;
   title: string; title_hi: string | null; description: string | null; description_hi: string | null;
-  file_url: string; month: number | null; year: number | null; status: ItemStatus; published_at: string | null;
+  file_url: string | null; file_path: string | null; access_type: "free" | "paid"; price: number;
+  cover_image_url: string | null; month: number | null; year: number | null; status: ItemStatus; published_at: string | null;
 };
 
 type CurrentAffairsSource = {
@@ -205,7 +206,7 @@ export default function AdminCurrentAffairsPage() {
   const router = useRouter();
   const [items, setItems] = useState<CurrentAffairsItem[]>([]);
   const [resources, setResources] = useState<CurrentAffairsResource[]>([]);
-  const [resourceDraft, setResourceDraft] = useState({ sectionType: "monthly_current_affairs" as "monthly_current_affairs" | "pdfs_downloads", resourceType: "monthly_compilation", title: "", titleHi: "", description: "", descriptionHi: "", fileUrl: "", month: String(new Date().getMonth() + 1), year: String(new Date().getFullYear()) });
+  const [resourceDraft, setResourceDraft] = useState({ sectionType: "monthly_current_affairs" as "monthly_current_affairs" | "pdfs_downloads", resourceType: "monthly_compilation", accessType: "free" as "free" | "paid", price: "0", title: "", titleHi: "", description: "", descriptionHi: "", fileUrl: "", coverImageUrl: "", month: String(new Date().getMonth() + 1), year: String(new Date().getFullYear()) });
   const [savingResource, setSavingResource] = useState(false);
   const [resourceFile, setResourceFile] = useState<File | null>(null);
   const [resourceError, setResourceError] = useState("");
@@ -263,7 +264,7 @@ export default function AdminCurrentAffairsPage() {
         .from("current_affairs_sources")
         .select("id,source_name,source_url,is_active,last_checked_at,last_success_at,last_error")
         .order("source_name", { ascending: true }),
-      supabase.from("current_affairs_resources").select("id,section_type,resource_type,title,title_hi,description,description_hi,file_url,month,year,status,published_at").order("created_at", { ascending: false }),
+      supabase.from("current_affairs_resources").select("id,section_type,resource_type,title,title_hi,description,description_hi,file_url,file_path,access_type,price,cover_image_url,month,year,status,published_at").order("created_at", { ascending: false }),
     ]);
 
     if (itemResult.error || sourceResult.error || resourceResult.error) {
@@ -727,15 +728,21 @@ export default function AdminCurrentAffairsPage() {
       const { data: auth, error: authError } = await supabase.auth.getUser();
       if (authError || !auth.user) throw new Error("Your admin session has expired. Please sign in again.");
 
-      let finalFileUrl = externalUrl;
+      let finalFileUrl: string | null = externalUrl || null;
+      const isPaid = resourceDraft.accessType === "paid";
+      const storageBucket = isPaid ? "current-affairs-ebooks" : "current-affairs-pdfs";
+      if (isPaid && (!Number.isFinite(Number(resourceDraft.price)) || Number(resourceDraft.price) <= 0)) throw new Error("Enter a valid premium eBook price.");
+      if (resourceDraft.coverImageUrl.trim()) {
+        const cover = new URL(resourceDraft.coverImageUrl.trim());
+        if (cover.protocol !== "https:") throw new Error("Cover image must use HTTPS.");
+      }
       if (resourceFile) {
         const safeName = resourceFile.name.toLowerCase().replace(/[^a-z0-9.-]/g, "-");
         uploadedPath = `current-affairs/${auth.user.id}/${Date.now()}-${safeName}`;
-        const { error: uploadError } = await supabase.storage
-          .from("current-affairs-pdfs")
+        const { error: uploadError } = await supabase.storage.from(storageBucket)
           .upload(uploadedPath, resourceFile, { contentType: "application/pdf", upsert: false });
         if (uploadError) throw uploadError;
-        finalFileUrl = supabase.storage.from("current-affairs-pdfs").getPublicUrl(uploadedPath).data.publicUrl;
+        finalFileUrl = isPaid ? null : supabase.storage.from(storageBucket).getPublicUrl(uploadedPath).data.publicUrl;
       }
 
       const isMonthly = resourceDraft.sectionType === "monthly_current_affairs";
@@ -747,21 +754,25 @@ export default function AdminCurrentAffairsPage() {
         description: resourceDraft.description.trim() || null,
         description_hi: resourceDraft.descriptionHi.trim() || null,
         file_url: finalFileUrl,
+        file_path: resourceFile ? uploadedPath : null,
+        access_type: resourceDraft.accessType,
+        price: isPaid ? Number(resourceDraft.price) : 0,
+        cover_image_url: resourceDraft.coverImageUrl.trim() || null,
         month: isMonthly ? Number(resourceDraft.month) : null,
         year: isMonthly ? Number(resourceDraft.year) : null,
         created_by: auth.user.id,
         status: "pending",
-      }).select("id,section_type,resource_type,title,title_hi,description,description_hi,file_url,month,year,status,published_at").single();
+      }).select("id,section_type,resource_type,title,title_hi,description,description_hi,file_url,file_path,access_type,price,cover_image_url,month,year,status,published_at").single();
 
       if (insertError) throw insertError;
       setResources((current) => [data as CurrentAffairsResource, ...current]);
-      setResourceDraft({ sectionType: "monthly_current_affairs", resourceType: "monthly_compilation", title: "", titleHi: "", description: "", descriptionHi: "", fileUrl: "", month: String(new Date().getMonth() + 1), year: String(new Date().getFullYear()) });
+      setResourceDraft({ sectionType: "monthly_current_affairs", resourceType: "monthly_compilation", accessType: "free", price: "0", title: "", titleHi: "", description: "", descriptionHi: "", fileUrl: "", coverImageUrl: "", month: String(new Date().getMonth() + 1), year: String(new Date().getFullYear()) });
       setResourceFile(null);
       const fileInput = document.getElementById("current-affairs-pdf") as HTMLInputElement | null;
       if (fileInput) fileInput.value = "";
       setMessage("PDF uploaded and resource saved as Pending. It will appear publicly only after approval.");
     } catch (saveError) {
-      if (uploadedPath) await supabase.storage.from("current-affairs-pdfs").remove([uploadedPath]);
+      if (uploadedPath) await supabase.storage.from(resourceDraft.accessType === "paid" ? "current-affairs-ebooks" : "current-affairs-pdfs").remove([uploadedPath]);
       setResourceError("Could not save resource: " + (saveError instanceof Error ? saveError.message : "Please try again."));
     } finally {
       setSavingResource(false);
@@ -776,7 +787,7 @@ export default function AdminCurrentAffairsPage() {
       status,
       published_at: status === "published" ? new Date().toISOString() : null,
       updated_at: new Date().toISOString(),
-    }).eq("id", resource.id).select("id,section_type,resource_type,title,title_hi,description,description_hi,file_url,month,year,status,published_at").single();
+    }).eq("id", resource.id).select("id,section_type,resource_type,title,title_hi,description,description_hi,file_url,file_path,access_type,price,cover_image_url,month,year,status,published_at").single();
     if (updateError) setError("Could not update resource: " + updateError.message);
     else {
       setResources((current) => current.map((entry) => entry.id === resource.id ? data as CurrentAffairsResource : entry));
@@ -1271,9 +1282,12 @@ export default function AdminCurrentAffairsPage() {
               {resourceDraft.sectionType === "pdfs_downloads" && <label className={styles.editorField}>
                 <span>PDF type *</span>
                 <select value={resourceDraft.resourceType} onChange={(event) => setResourceDraft({ ...resourceDraft, resourceType: event.target.value })}>
-                  <option value="daily_pdf">Daily PDF</option><option value="weekly_pdf">Weekly PDF</option><option value="monthly_pdf">Monthly PDF</option><option value="yearly_pdf">Yearly PDF</option>
+                  <option value="daily_pdf">Daily PDF</option><option value="weekly_pdf">Weekly PDF</option><option value="monthly_pdf">Monthly PDF / eBook</option><option value="yearly_pdf">Annual Yearbook</option><option value="bihar_special">Bihar Special eBook</option><option value="exam_specific">Exam-specific eBook</option>
                 </select>
               </label>}
+              <label className={styles.editorField}><span>Access type *</span><select value={resourceDraft.accessType} onChange={(event) => setResourceDraft({ ...resourceDraft, accessType: event.target.value as "free" | "paid", price: event.target.value === "free" ? "0" : resourceDraft.price === "0" ? "99" : resourceDraft.price })}><option value="free">Free PDF</option><option value="paid">Premium eBook (Paid)</option></select></label>
+              {resourceDraft.accessType === "paid" && <label className={styles.editorField}><span>eBook price (₹) *</span><input type="number" min="1" step="1" value={resourceDraft.price} onChange={(event) => setResourceDraft({ ...resourceDraft, price: event.target.value })} /></label>}
+              <label className={styles.editorField}><span>Cover image URL (HTTPS)</span><input type="url" value={resourceDraft.coverImageUrl} onChange={(event) => setResourceDraft({ ...resourceDraft, coverImageUrl: event.target.value })} placeholder="https://..." /></label>
               <label className={styles.editorField}><span>Resource title (English) *</span><input value={resourceDraft.title} onChange={(event) => setResourceDraft({ ...resourceDraft, title: event.target.value })} placeholder="e.g. November 2026 Current Affairs" /></label>
               <label className={styles.editorField}><span>Resource title (Hindi)</span><input value={resourceDraft.titleHi} onChange={(event) => setResourceDraft({ ...resourceDraft, titleHi: event.target.value })} placeholder="हिंदी शीर्षक" /></label>
               {resourceDraft.sectionType === "monthly_current_affairs" && <>
@@ -1290,7 +1304,7 @@ export default function AdminCurrentAffairsPage() {
                   accept="application/pdf,.pdf"
                   onChange={(event) => setResourceFile(event.target.files?.[0] || null)}
                 />
-                <small>Choose the PDF you created. Maximum file size: 20 MB. The file will upload directly to EduAxis Storage.</small>
+                <small>{resourceDraft.accessType === "paid" ? "Premium eBooks upload to private storage; only verified purchasers can download. " : "Free PDFs upload to public storage. "}Maximum file size: 20 MB.</small>
                 {resourceFile && <small>Selected: {resourceFile.name} · {(resourceFile.size / (1024 * 1024)).toFixed(2)} MB</small>}
               </label>
               <details className={styles.sourceDetails}>
@@ -1308,8 +1322,8 @@ export default function AdminCurrentAffairsPage() {
             <div className={styles.sourceList} style={{marginTop:18}}>
               {resources.map((resource) => <article className={styles.source} key={resource.id}>
                 <div className={styles.sourceInfo}>
-                  <strong>{resource.title} · {resource.section_type === "monthly_current_affairs" ? "Monthly Current Affairs" : resource.resource_type.replace("_"," ").toUpperCase()}</strong>
-                  <a href={resource.file_url} target="_blank" rel="noopener noreferrer">Open resource ↗</a>
+                  <strong>{resource.title} · {resource.access_type === "paid" ? "Premium eBook · ₹" + Number(resource.price).toLocaleString("en-IN") : "Free PDF"} · {resource.section_type === "monthly_current_affairs" ? "Monthly Current Affairs" : resource.resource_type.replace("_"," ").toUpperCase()}</strong>
+                  {resource.access_type === "free" && resource.file_url && <a href={resource.file_url} target="_blank" rel="noopener noreferrer">Open resource ↗</a>}{resource.access_type === "paid" && <small>Private eBook · student access is purchase-controlled</small>}
                   <small>{resource.month && resource.year ? new Date(resource.year, resource.month - 1, 1).toLocaleString("en-IN",{month:"long",year:"numeric"}) + " · " : ""}Status: {resource.status}</small>
                 </div>
                 <div className={styles.actions}>
