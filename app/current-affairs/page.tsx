@@ -162,7 +162,7 @@ export default function CurrentAffairsPage() {
         <section id="monthly" className={styles.infoSection}>
           <div className={styles.sectionHeading}><div><span className={styles.kicker}>Revise month by month</span><h2>Monthly Current Affairs</h2></div></div>
           <p>Monthly compilations, important events, monthly revision notes and practice resources will be organised here. Only reviewed and published material will be listed.</p>
-          <span className={styles.comingSoon}>Monthly compilations are being organised.</span>
+          <Link href="/current-affairs/ebooks" className={styles.inlineAction}>Explore Monthly Current Affairs eBooks →</Link>
         </section>
 
         <section id="bihar-current-affairs" className={styles.infoSection}>
@@ -174,7 +174,7 @@ export default function CurrentAffairsPage() {
         <section id="downloads" className={styles.infoSection}>
           <div className={styles.sectionHeading}><div><span className={styles.kicker}>Study offline</span><h2>PDFs & Downloads</h2></div></div>
           <p>Daily, weekly, monthly and yearly current-affairs compilations and revision notes will be made available here as they are prepared and verified.</p>
-          <span className={styles.comingSoon}>Download library will be added in a later step.</span>
+          <div className={styles.downloadActions}><Link href="/current-affairs/ebooks" className={styles.inlineAction}>Explore Free PDFs & Premium eBooks →</Link><Link href="/current-affairs/my-library" className={styles.inlineAction}>My eBook Library →</Link></div>
         </section>
 
         <section id="daily-updates" className={styles.dailySection}>
