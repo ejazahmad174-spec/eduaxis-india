@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Daily Current Affairs for Bihar & Competitive Exams",
+  title: "Current Affairs & eBook Store for Competitive Exams",
   description:
-    "Read daily national, international, education and Bihar current affairs with concise summaries and exam-relevant facts for competitive exam preparation.",
+    "Explore verified daily current affairs, news analysis, Bihar updates, free PDFs and premium exam-oriented eBooks for UPSC, BPSC, SSC and other competitive exams.",
   alternates: { canonical: "/current-affairs" },
   openGraph: {
-    title: "Daily Current Affairs for Bihar & Competitive Exams | EduAxis India",
+    title: "Current Affairs & eBook Store for Competitive Exams | EduAxis India",
     description:
-      "Stay updated with daily current affairs, Bihar special news and examination-focused summaries.",
+      "Read verified current affairs and explore free PDFs and premium eBooks for competitive examination preparation.",
     url: "https://eduaxisindia.com/current-affairs",
     type: "website",
   },
