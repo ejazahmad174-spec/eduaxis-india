@@ -50,7 +50,7 @@ export async function POST(request: Request) {
     return jsonError("You are not authorised to run Current Affairs collection.", 403);
   }
 
-  let categories: string[] = ["national", "international", "education", "bihar"];
+  let categories: string[] = ["national","international","polity","economy","banking","science","environment","defence","reports","schemes","sports","bihar"];
   try {
     const body = await request.json();
     if (
@@ -60,7 +60,7 @@ export async function POST(request: Request) {
       body.categories.some(
         (value: unknown) =>
           typeof value !== "string" ||
-          !["national", "international", "education", "bihar"].includes(value)
+          !["national","international","polity","economy","banking","science","environment","defence","reports","schemes","sports","bihar"].includes(value)
       )
     ) {
       return jsonError("Select one or more valid Current Affairs categories.", 400);
