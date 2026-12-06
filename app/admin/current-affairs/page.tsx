@@ -701,6 +701,10 @@ export default function AdminCurrentAffairsPage() {
       setResourceError("Please select a PDF file from your computer or provide an existing HTTPS PDF link.");
       return;
     }
+    if (resourceDraft.accessType === "paid" && !resourceFile) {
+      setResourceError("Premium eBooks must be uploaded directly to private EduAxis storage. External PDF links cannot be used for paid downloads.");
+      return;
+    }
     if (resourceFile && (resourceFile.type !== "application/pdf" && !resourceFile.name.toLowerCase().endsWith(".pdf"))) {
       setResourceError("Only PDF files are allowed.");
       return;
