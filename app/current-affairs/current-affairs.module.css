@@ -264,3 +264,5 @@
   .toolbarActions { align-items:stretch; flex-direction:column; width:100%; }
   .toolbarActions .search { width:100%; }
 }
+
+.downloadActions { display:flex; flex-wrap:wrap; gap:10px; margin-top:14px; }
