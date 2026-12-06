@@ -82,7 +82,6 @@ type ManualArticleDraft = {
   topicCategory: string;
   headlineEn: string;
   headlineHi: string;
-  category: string;
   sourceName: string;
   sourceUrl: string;
   publishedDate: string;
@@ -241,6 +240,7 @@ export default function AdminCurrentAffairsPage() {
     keyFactsText: "",
     examRelevance: "",
     editorialNote: "",
+    background: "", whyInNews: "", keyDevelopments: "", significance: "", challenges: "", wayForward: "",
     verifiedByAdmin: false,
   });
 
