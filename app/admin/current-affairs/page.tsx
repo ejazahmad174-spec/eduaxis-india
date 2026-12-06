@@ -740,6 +740,10 @@ export default function AdminCurrentAffairsPage() {
         const cover = new URL(resourceDraft.coverImageUrl.trim());
         if (cover.protocol !== "https:") throw new Error("Cover image must use HTTPS.");
       }
+      if (resourceDraft.sampleFileUrl.trim()) {
+        const sample = new URL(resourceDraft.sampleFileUrl.trim());
+        if (sample.protocol !== "https:") throw new Error("Sample PDF link must use HTTPS.");
+      }
       if (resourceFile) {
         const safeName = resourceFile.name.toLowerCase().replace(/[^a-z0-9.-]/g, "-");
         uploadedPath = `current-affairs/${auth.user.id}/${Date.now()}-${safeName}`;
