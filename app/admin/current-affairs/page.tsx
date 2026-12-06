@@ -686,6 +686,63 @@ export default function AdminCurrentAffairsPage() {
 
     setBusy("");
   }
+  async function saveResource() {
+    if (!supabase || savingResource) return;
+    setResourceError("");
+    if (!resourceDraft.title.trim() || !resourceDraft.fileUrl.trim()) {
+      setResourceError("Enter a resource title and a PDF/download URL.");
+      return;
+    }
+    let parsed: URL;
+    try {
+      parsed = new URL(resourceDraft.fileUrl.trim());
+      if (parsed.protocol !== "https:") throw new Error("HTTPS required");
+    } catch {
+      setResourceError("Enter a valid HTTPS resource URL.");
+      return;
+    }
+    const { data: auth } = await supabase.auth.getUser();
+    setSavingResource(true);
+    const isMonthly = resourceDraft.sectionType === "monthly_current_affairs";
+    const { data, error: insertError } = await supabase.from("current_affairs_resources").insert({
+      section_type: resourceDraft.sectionType,
+      resource_type: isMonthly ? "monthly_compilation" : resourceDraft.resourceType,
+      title: resourceDraft.title.trim(),
+      title_hi: resourceDraft.titleHi.trim() || null,
+      description: resourceDraft.description.trim() || null,
+      description_hi: resourceDraft.descriptionHi.trim() || null,
+      file_url: parsed.toString(),
+      month: isMonthly ? Number(resourceDraft.month) : null,
+      year: isMonthly ? Number(resourceDraft.year) : null,
+      created_by: auth.user?.id || null,
+      status: "pending",
+    }).select("id,section_type,resource_type,title,title_hi,description,description_hi,file_url,month,year,status,published_at").single();
+    if (insertError) setResourceError("Could not save resource: " + insertError.message);
+    else {
+      setResources((current) => [data as CurrentAffairsResource, ...current]);
+      setResourceDraft({ sectionType: "monthly_current_affairs", resourceType: "monthly_compilation", title: "", titleHi: "", description: "", descriptionHi: "", fileUrl: "", month: String(new Date().getMonth() + 1), year: String(new Date().getFullYear()) });
+      setMessage("Resource saved as Pending. It will appear publicly only after approval.");
+    }
+    setSavingResource(false);
+  }
+
+  async function changeResourceStatus(resource: CurrentAffairsResource, status: ItemStatus) {
+    if (!supabase || busy) return;
+    if (!window.confirm("Are you sure you want to " + (status === "published" ? "publish" : status === "rejected" ? "reject" : "return to pending") + " this resource?")) return;
+    setBusy(resource.id);
+    const { data, error: updateError } = await supabase.from("current_affairs_resources").update({
+      status,
+      published_at: status === "published" ? new Date().toISOString() : null,
+      updated_at: new Date().toISOString(),
+    }).eq("id", resource.id).select("id,section_type,resource_type,title,title_hi,description,description_hi,file_url,month,year,status,published_at").single();
+    if (updateError) setError("Could not update resource: " + updateError.message);
+    else {
+      setResources((current) => current.map((entry) => entry.id === resource.id ? data as CurrentAffairsResource : entry));
+      setMessage(status === "published" ? "Resource published successfully." : status === "rejected" ? "Resource rejected." : "Resource returned to pending.");
+    }
+    setBusy("");
+  }
+
   async function toggleSource(source: CurrentAffairsSource) {
     if (!supabase || busy) return;
 
@@ -1147,6 +1204,56 @@ export default function AdminCurrentAffairsPage() {
                 ))}
               </div>
             )}
+          </section>
+
+          <section className={styles.panel}>
+            <div className={styles.panelHeader}>
+              <div>
+                <h2>Monthly Compilations & PDFs / Downloads</h2>
+                <p>Manage monthly current-affairs compilations and downloadable study resources. New resources stay pending until approved.</p>
+              </div>
+            </div>
+            {resourceError && <div className={styles.error}>{resourceError}</div>}
+            <div className={styles.editorGrid}>
+              <label className={styles.editorField}>
+                <span>Management section *</span>
+                <select value={resourceDraft.sectionType} onChange={(event) => setResourceDraft({ ...resourceDraft, sectionType: event.target.value as "monthly_current_affairs" | "pdfs_downloads", resourceType: event.target.value === "monthly_current_affairs" ? "monthly_compilation" : "daily_pdf" })}>
+                  <option value="monthly_current_affairs">Monthly Current Affairs</option>
+                  <option value="pdfs_downloads">PDFs & Downloads</option>
+                </select>
+              </label>
+              {resourceDraft.sectionType === "pdfs_downloads" && <label className={styles.editorField}>
+                <span>PDF type *</span>
+                <select value={resourceDraft.resourceType} onChange={(event) => setResourceDraft({ ...resourceDraft, resourceType: event.target.value })}>
+                  <option value="daily_pdf">Daily PDF</option><option value="weekly_pdf">Weekly PDF</option><option value="monthly_pdf">Monthly PDF</option><option value="yearly_pdf">Yearly PDF</option>
+                </select>
+              </label>}
+              <label className={styles.editorField}><span>Resource title (English) *</span><input value={resourceDraft.title} onChange={(event) => setResourceDraft({ ...resourceDraft, title: event.target.value })} placeholder="e.g. November 2026 Current Affairs" /></label>
+              <label className={styles.editorField}><span>Resource title (Hindi)</span><input value={resourceDraft.titleHi} onChange={(event) => setResourceDraft({ ...resourceDraft, titleHi: event.target.value })} placeholder="हिंदी शीर्षक" /></label>
+              {resourceDraft.sectionType === "monthly_current_affairs" && <>
+                <label className={styles.editorField}><span>Month</span><select value={resourceDraft.month} onChange={(event) => setResourceDraft({ ...resourceDraft, month: event.target.value })}>{Array.from({length:12},(_,i)=><option key={i+1} value={String(i+1)}>{new Date(2000,i,1).toLocaleString("en-IN",{month:"long"})}</option>)}</select></label>
+                <label className={styles.editorField}><span>Year</span><input type="number" min="2000" max="2200" value={resourceDraft.year} onChange={(event) => setResourceDraft({ ...resourceDraft, year: event.target.value })} /></label>
+              </>}
+              <label className={styles.editorField}><span>Description (English)</span><textarea rows={3} value={resourceDraft.description} onChange={(event) => setResourceDraft({ ...resourceDraft, description: event.target.value })} /></label>
+              <label className={styles.editorField}><span>Description (Hindi)</span><textarea rows={3} value={resourceDraft.descriptionHi} onChange={(event) => setResourceDraft({ ...resourceDraft, descriptionHi: event.target.value })} /></label>
+              <label className={styles.editorField + " " + styles.fullWidth}><span>PDF / Download URL (HTTPS) *</span><input type="url" value={resourceDraft.fileUrl} onChange={(event) => setResourceDraft({ ...resourceDraft, fileUrl: event.target.value })} placeholder="https://..." /></label>
+            </div>
+            <div className={styles.editorActions}><button className={styles.publishButton} onClick={saveResource} disabled={savingResource}>{savingResource ? "Saving resource..." : "Save resource as pending"}</button><span className={styles.editorHint}>Only publish after checking the file link and its contents.</span></div>
+            <div className={styles.sourceList} style={{marginTop:18}}>
+              {resources.map((resource) => <article className={styles.source} key={resource.id}>
+                <div className={styles.sourceInfo}>
+                  <strong>{resource.title} · {resource.section_type === "monthly_current_affairs" ? "Monthly Current Affairs" : resource.resource_type.replace("_"," ").toUpperCase()}</strong>
+                  <a href={resource.file_url} target="_blank" rel="noopener noreferrer">Open resource ↗</a>
+                  <small>{resource.month && resource.year ? new Date(resource.year, resource.month - 1, 1).toLocaleString("en-IN",{month:"long",year:"numeric"}) + " · " : ""}Status: {resource.status}</small>
+                </div>
+                <div className={styles.actions}>
+                  {resource.status !== "published" && <button className={styles.publishButton} onClick={() => changeResourceStatus(resource,"published")} disabled={!!busy}>Publish</button>}
+                  {resource.status !== "rejected" && <button className={styles.rejectButton} onClick={() => changeResourceStatus(resource,"rejected")} disabled={!!busy}>Reject</button>}
+                  {resource.status !== "pending" && <button className={styles.secondaryButton} onClick={() => changeResourceStatus(resource,"pending")} disabled={!!busy}>Return to pending</button>}
+                </div>
+              </article>)}
+              {resources.length === 0 && <div className={styles.empty}>No monthly compilations or PDF resources have been added yet.</div>}
+            </div>
           </section>
 
           <section className={styles.panel}>
