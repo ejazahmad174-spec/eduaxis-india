@@ -106,7 +106,10 @@ export default function StudentNavigation() {
             <Link key={item.href} href={item.href} aria-current={pathname === item.href ? 'page' : undefined} className={pathname === item.href ? 'active' : ''}>{item.label}</Link>
           ))}
           {authState === 'authenticated' && (
-            <Link href="/student/profile" aria-current={pathname === '/student/profile' ? 'page' : undefined} className={pathname === '/student/profile' ? 'active' : ''}>My Profile</Link>
+            <>
+              <Link href="/current-affairs/my-library" aria-current={pathname === '/current-affairs/my-library' ? 'page' : undefined} className={pathname === '/current-affairs/my-library' ? 'active' : ''}>My eBook Library</Link>
+              <Link href="/student/profile" aria-current={pathname === '/student/profile' ? 'page' : undefined} className={pathname === '/student/profile' ? 'active' : ''}>My Profile</Link>
+            </>
           )}
         </nav>
         {authState === 'authenticated' ? (
