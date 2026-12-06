@@ -210,6 +210,7 @@ export default function AdminCurrentAffairsPage() {
   const [resourceError, setResourceError] = useState("");
   const [sources, setSources] = useState<CurrentAffairsSource[]>([]);
   const [filter, setFilter] = useState<"all" | "drafts" | ItemStatus>("pending");
+  const [sectionFilter, setSectionFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState("");
@@ -289,7 +290,6 @@ export default function AdminCurrentAffairsPage() {
       headlineHi: "",
       mainSection: "daily_current_affairs",
       topicCategory: "national",
-      category: "national",
       sourceName: "",
       sourceUrl: "",
       publishedDate: "",
@@ -458,14 +458,15 @@ export default function AdminCurrentAffairsPage() {
       } else if (filter !== "all" && item.status !== filter) {
         return false;
       }
+      if (sectionFilter !== "all" && (item.main_section || "daily_current_affairs") !== sectionFilter) return false;
       if (!term) return true;
-      return [item.title, item.title_hi, item.summary, item.summary_hi, item.source_excerpt, item.source_name, item.category]
+      return [item.title, item.title_hi, item.summary, item.summary_hi, item.source_excerpt, item.source_name, item.category, item.topic_category, item.main_section]
         .filter(Boolean)
         .join(" ")
         .toLowerCase()
         .includes(term);
     });
-  }, [items, filter, search]);
+  }, [items, filter, search, sectionFilter]);
 
   function openEditor(item: CurrentAffairsItem) {
     setShowManualForm(false);
@@ -1121,6 +1122,10 @@ export default function AdminCurrentAffairsPage() {
                   </button>
                 ))}
               </div>
+              <select className={styles.search} value={sectionFilter} onChange={(event) => setSectionFilter(event.target.value)} aria-label="Filter by Current Affairs section">
+                <option value="all">All six sections</option>
+                {MAIN_SECTIONS.map((section) => <option key={section.id} value={section.id}>{section.label}</option>)}
+              </select>
               <input
                 className={styles.search}
                 value={search}
