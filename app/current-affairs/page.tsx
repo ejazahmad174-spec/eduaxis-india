@@ -15,6 +15,8 @@ type CurrentAffairsItem = {
   exam_relevance: string | null;
   content: string | null;
   category: string | null;
+  main_section: string | null;
+  topic_category: string | null;
   source_name: string | null;
   source_url: string;
   original_published_at: string | null;
@@ -87,7 +89,7 @@ export default function CurrentAffairsPage() {
       }
       const { data, error: queryError } = await supabase
         .from("current_affairs_items")
-        .select("id,title,title_hi,summary,summary_hi,key_facts,exam_relevance,content,category,source_name,source_url,original_published_at,approved_at")
+        .select("id,title,title_hi,summary,summary_hi,key_facts,exam_relevance,content,category,main_section,topic_category,source_name,source_url,original_published_at,approved_at")
         .eq("status", "published")
         .order("original_published_at", { ascending: false })
         .limit(100);
@@ -103,13 +105,13 @@ export default function CurrentAffairsPage() {
   const filteredItems = useMemo(() => {
     const term = search.trim().toLowerCase();
     return items.filter((item) => {
-      if (!categoryMatches(item.category, selectedCategory)) return false;
+      if (!categoryMatches(item.topic_category || item.category, selectedCategory)) return false;
       if (!term) return true;
       return [item.title, item.summary, item.content, item.source_name].filter(Boolean).join(" ").toLowerCase().includes(term);
     });
   }, [items, search, selectedCategory]);
 
-  const biharItems = useMemo(() => items.filter((item) => item.category === "bihar"), [items]);
+  const biharItems = useMemo(() => items.filter((item) => (item.topic_category || item.category) === "bihar"), [items]);
 
   return (
     <main className={styles.page}>
@@ -199,7 +201,7 @@ export default function CurrentAffairsPage() {
                 const summary = item.summary || item.content || "";
                 return (
                   <article className={styles.article} key={item.id}>
-                    <div className={styles.articleMeta}><span className={styles.tag}>{displayCategory(item.category)}</span><span>{formatDate(item.original_published_at || item.approved_at)}</span></div>
+                    <div className={styles.articleMeta}><span className={styles.tag}>{displayCategory(item.topic_category || item.category)}</span><span>{formatDate(item.original_published_at || item.approved_at)}</span></div>
                     <h3>{item.title}</h3>
                     {summary && <p className={styles.summary}>{summary}</p>}
                     {item.title_hi && <h4 className={styles.hindiTitle}>{item.title_hi}</h4>}
