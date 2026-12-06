@@ -106,21 +106,17 @@ function getCategory(title: string, sourceName: string): string {
   const text = [title, sourceName].join(" ").toLowerCase();
   const source = sourceName.toLowerCase();
 
-  if (/education|school|university|ugc|teacher|exam|academic|scholarship|board result/.test(text)) {
-    return "education";
-  }
-
-  if (
-    source.includes("bihar") ||
-    /\bbihar\b|patna|nalanda|gaya district|muzaffarpur|darbhanga|bhagalpur|purnia|magadh/.test(text)
-  ) {
-    return "bihar";
-  }
-
-  if (/international|united nations|world bank|imf|global|foreign affairs|bilateral|summit|diplomatic/.test(text)) {
-    return "international";
-  }
-
+  if (source.includes("bihar") || /\\bbihar\\b|patna|nalanda|gaya district|muzaffarpur|darbhanga|bhagalpur|purnia|magadh/.test(text)) return "bihar";
+  if (/united nations|world bank|imf|global|foreign affairs|bilateral|diplomatic|international|foreign minister|g20|brics|summit/.test(text)) return "international";
+  if (/bank|rbi|monetary policy|repo rate|inflation|financial inclusion|upi|npa|sebi|nifty|sensex/.test(text)) return /rbi|repo rate|monetary policy|upi|npa|sebi|bank/.test(text) ? "banking" : "economy";
+  if (/gdp|budget|fiscal|tax|trade deficit|exports|imports|economic survey|unemployment|economy/.test(text)) return "economy";
+  if (/constitution|supreme court|high court|parliament|election commission|governance|ordinance|bill passed|cabinet|judiciary|lok sabha|rajya sabha/.test(text)) return "polity";
+  if (/space|isro|technology|artificial intelligence|quantum|semiconductor|biotechnology|science|research mission/.test(text)) return "science";
+  if (/climate|environment|biodiversity|wildlife|forest|renewable energy|pollution|national park|wetland/.test(text)) return "environment";
+  if (/defence|military|army|navy|air force|missile|drdo|security exercise/.test(text)) return "defence";
+  if (/report|index|ranking|survey|global index|human development|happiness report/.test(text)) return "reports";
+  if (/scheme|yojana|mission|welfare|beneficiary|subsidy|government programme/.test(text)) return "schemes";
+  if (/sports|cricket|hockey|football|olympic|paralympic|championship|tournament|medal/.test(text)) return "sports";
   return "national";
 }
 
@@ -525,6 +521,8 @@ async function collectSource(
       source_excerpt: item.summary,
       source_url: item.source_url,
       category: item.category,
+      main_section: "daily_current_affairs",
+      topic_category: item.category,
       original_published_at: item.original_published_at,
       fetched_at: now,
       status: "pending",
@@ -608,7 +606,7 @@ async function handleCollection(request: NextRequest) {
     );
   }
 
-  const validCategories = ["national", "international", "education", "bihar"];
+  const validCategories = ["national", "international", "polity", "economy", "banking", "science", "environment", "defence", "reports", "schemes", "sports", "bihar"];
   let selectedCategories: string[] | null = null;
 
   if (request.method === "POST") {
