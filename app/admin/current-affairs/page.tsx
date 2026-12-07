@@ -250,6 +250,50 @@ export default function AdminCurrentAffairsPage() {
     }, 0);
   }
 
+
+  async function translateManualField(text: string): Promise<string> {
+    if (!supabase) throw new Error("Supabase is not configured.");
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    const token = sessionData.session?.access_token;
+    if (sessionError || !token) throw new Error("Your admin session has expired. Please sign in again.");
+    const response = await fetch("/api/admin/current-affairs/translate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+      body: JSON.stringify({ text }),
+      cache: "no-store",
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || "Hindi translation failed.");
+    if (typeof result.translatedText !== "string" || !result.translatedText.trim()) throw new Error("The translation service returned an empty result.");
+    return result.translatedText.trim();
+  }
+
+  async function translateManualHeadline() {
+    if (!manualDraft.headlineEn.trim()) return;
+    try {
+      setMessage("Translating headline to Hindi...");
+      const translatedText = await translateManualField(manualDraft.headlineEn);
+      setManualDraft((current) => ({ ...current, headlineHi: translatedText }));
+      setMessage("Hindi headline generated. Please review it.");
+    } catch (error) {
+      setManualError(error instanceof Error ? error.message : "Hindi translation failed.");
+      setMessage("");
+    }
+  }
+
+  async function translateManualSummary() {
+    if (!manualDraft.summaryEn.trim()) return;
+    try {
+      setMessage("Translating summary to Hindi...");
+      const translatedText = await translateManualField(manualDraft.summaryEn);
+      setManualDraft((current) => ({ ...current, summaryHi: translatedText }));
+      setMessage("Hindi summary generated. Please review it.");
+    } catch (error) {
+      setManualError(error instanceof Error ? error.message : "Hindi translation failed.");
+      setMessage("");
+    }
+  }
+
   async function saveManualArticle() {
     if (!supabase || savingManual) return;
 
@@ -771,6 +815,7 @@ export default function AdminCurrentAffairsPage() {
                 <label className={styles.editorField}>
                   <span>Headline (English) *</span>
                   <input value={manualDraft.headlineEn} onChange={(event) => setManualDraft({ ...manualDraft, headlineEn: event.target.value })} placeholder="Enter a clear news headline" />
+                  <button type="button" className={styles.secondaryButton} onClick={translateManualHeadline} disabled={!manualDraft.headlineEn.trim()}>Translate headline to Hindi</button>
                 </label>
                 <label className={styles.editorField}>
                   <span>Headline (Hindi) *</span>
@@ -801,6 +846,7 @@ export default function AdminCurrentAffairsPage() {
                   <span>Short summary (English) *</span>
                   <textarea rows={5} value={manualDraft.summaryEn} onChange={(event) => setManualDraft({ ...manualDraft, summaryEn: event.target.value })} placeholder="Write an English summary of any suitable length." />
                   <small>{manualDraft.summaryEn.trim() ? manualDraft.summaryEn.trim().split(/\s+/).filter(Boolean).length : 0} words · {countSentences(manualDraft.summaryEn)} sentences</small>
+                  <button type="button" className={styles.secondaryButton} onClick={translateManualSummary} disabled={!manualDraft.summaryEn.trim()}>Translate summary to Hindi</button>
                 </label>
                 <label className={styles.editorField}>
                   <span>संक्षिप्त सारांश (हिंदी) *</span>
