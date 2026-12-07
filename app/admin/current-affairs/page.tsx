@@ -103,14 +103,11 @@ function isSavedEditorialDraft(item: CurrentAffairsItem) {
 
 function getPublicationIssues(item: CurrentAffairsItem) {
   const issues: string[] = [];
-  const englishCount = countSentences(item.summary || "");
   const hindiCount = countSentences(item.summary_hi || "", true);
   const factsCount = Array.isArray(item.key_facts) ? item.key_facts.length : 0;
 
   if (!item.title?.trim()) issues.push("English headline is missing");
   if (!item.title_hi?.trim()) issues.push("Hindi headline is missing");
-  if (englishCount < 3) issues.push("English summary needs at least 3 sentences");
-  else if (englishCount > 4) issues.push("English summary must be shortened to 3–4 sentences");
   if (hindiCount < 3) issues.push("Hindi summary needs at least 3 sentences");
   else if (hindiCount > 4) issues.push("Hindi summary must be shortened to 3–4 sentences");
   if (factsCount < 2) issues.push("Add at least 2 key facts (one per line)");
@@ -487,9 +484,7 @@ export default function AdminCurrentAffairsPage() {
     if (!supabase || !editingItemId || !draft || savingDraft) return;
 
     const facts = parseKeyFacts(draft.keyFactsText);
-    const englishSentences = countSentences(draft.summaryEn);
     const hindiSentences = countSentences(draft.summaryHi, true);
-    const englishWords = draft.summaryEn.trim().split(/\s+/).filter(Boolean).length;
 
     if (!draft.headlineEn.trim() || !draft.headlineHi.trim()) {
       setEditorError("Enter both English and Hindi headlines.");
@@ -499,12 +494,8 @@ export default function AdminCurrentAffairsPage() {
       setEditorError("Enter both English and Hindi summaries before saving this draft.");
       return;
     }
-    if (englishSentences > 8 || hindiSentences > 8) {
-      setEditorError("Please keep each draft to eight sentences or fewer. For publication, use 3–4 concise sentences in each language.");
-      return;
-    }
-    if (englishWords > 150) {
-      setEditorError("Please keep the English draft under 150 words. The recommended publishing length is 50–80 words.");
+    if (hindiSentences > 8) {
+      setEditorError("Please keep the Hindi draft to eight sentences or fewer.");
       return;
     }
     if (facts.length > 5) {
@@ -808,7 +799,7 @@ export default function AdminCurrentAffairsPage() {
                 </label>
                 <label className={styles.editorField}>
                   <span>Short summary (English) *</span>
-                  <textarea rows={5} value={manualDraft.summaryEn} onChange={(event) => setManualDraft({ ...manualDraft, summaryEn: event.target.value })} placeholder="Write your own summary. Aim for 3–4 concise sentences." />
+                  <textarea rows={5} value={manualDraft.summaryEn} onChange={(event) => setManualDraft({ ...manualDraft, summaryEn: event.target.value })} placeholder="Write an English summary of any suitable length." />
                   <small>{manualDraft.summaryEn.trim() ? manualDraft.summaryEn.trim().split(/\s+/).filter(Boolean).length : 0} words · {countSentences(manualDraft.summaryEn)} sentences</small>
                 </label>
                 <label className={styles.editorField}>
@@ -893,7 +884,7 @@ export default function AdminCurrentAffairsPage() {
                 </label>
                 <label className={styles.editorField}>
                   <span>Short summary (English)</span>
-                  <textarea rows={5} value={draft.summaryEn} onChange={(event) => setDraft({ ...draft, summaryEn: event.target.value })} placeholder="Write 3–4 concise sentences (about 40–80 words)." />
+                  <textarea rows={5} value={draft.summaryEn} onChange={(event) => setDraft({ ...draft, summaryEn: event.target.value })} placeholder="Write an English summary of any suitable length." />
                   <small>{draft.summaryEn.trim() ? draft.summaryEn.trim().split(/\s+/).filter(Boolean).length : 0} words · {countSentences(draft.summaryEn)} sentences</small>
                 </label>
                 <label className={styles.editorField}>
