@@ -160,7 +160,7 @@ export default function PublicSectionHero({
   children,
 }: Props) {
   return (
-    <section className={styles.hero}>
+    <section className={styles.hero} data-variant={variant}>
       <div className={styles.inner}>
         <div className={styles.copy}>
           <div className={styles.eyebrow}>{eyebrow}</div>
