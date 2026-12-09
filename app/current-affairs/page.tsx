@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import styles from "./current-affairs.module.css";
+import PublicSiteHeader from '@/components/PublicSiteHeader';
 
 type CurrentAffairsItem = {
   id: string;
@@ -132,18 +133,21 @@ export default function CurrentAffairsPage() {
 
   return (
     <main className={styles.page}>
-      <div className={styles.container}>
-        <Link href="/" className={styles.back}>← Back to EduAxis India</Link>
-
-        <header className={styles.header}>
-          <div className={styles.kicker}>EduAxis India · Daily Knowledge Update</div>
-          <h1>Daily Current Affairs</h1>
+      <PublicSiteHeader />
+      <section className={styles.hero}>
+        <div className={styles.heroInner}>
+          <div className={styles.kicker}>EDUAXIS INDIA · DAILY UPDATES</div>
+          <h1>Daily <span>Current Affairs</span></h1>
           <p>
-            Read verified national and international developments, education and examination
-            updates, and important news from Bihar. Every update links back to its source.
+            Stay updated with the latest national, international and Bihar current affairs,
+            news analysis, editorials, topic-wise updates, quizzes and exam-oriented current affairs.
           </p>
-        </header>
-
+          <div className={styles.heroFeatures} aria-label="Current affairs features">
+            <span>▣ Daily Updates</span><span>▤ News Analysis</span><span>▱ Topic-wise</span><span>◎ Exam-wise</span><span>▥ Monthly Compilation</span>
+          </div>
+        </div>
+      </section>
+      <div className={styles.container}>
         <section className={styles.categoryGrid} aria-label="Current affairs categories">
           {categories.map((category) => (
             <button
