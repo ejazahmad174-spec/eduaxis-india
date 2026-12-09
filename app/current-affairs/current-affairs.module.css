@@ -1,18 +1,51 @@
 .page {
   min-height: 100vh;
-  padding: 42px 20px 72px;
+  padding: 0 0 72px;
   background: #f4f8fa;
   color: #172b3d;
 }
 .page * { box-sizing: border-box; }
-.container { width: min(1120px, 100%); margin: 0 auto; }
-.back {
-  color: #129b98;
-  font-size: 13px;
-  font-weight: 800;
-  text-decoration: none;
+.container { width: min(1240px, calc(100% - 40px)); margin: 0 auto; }
+.hero {
+  padding: 54px 24px 46px;
+  color: #fff;
+  background: linear-gradient(115deg, #102b46 0%, #075b68 58%, #087f70 100%);
 }
+.heroInner { width: min(1240px, 100%); margin: 0 auto; }
 .header { margin: 28px 0; }
+.hero .kicker { color: #9de8dc; }
+.hero h1 {
+  margin: 12px 0 14px;
+  color: #fff;
+  font: 800 clamp(36px, 5vw, 54px)/1.1 Manrope, "Segoe UI", sans-serif;
+  letter-spacing: -1.5px;
+}
+.hero h1 span { color: #32d3c7; }
+.hero p {
+  max-width: 780px;
+  margin: 0;
+  color: #e2f1f2;
+  font-size: 16px;
+  line-height: 1.75;
+}
+.heroFeatures {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 0;
+  margin-top: 26px;
+}
+.heroFeatures span {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 18px;
+  border-right: 1px solid #ffffff45;
+  color: #f0ffff;
+  font-size: 13px;
+  font-weight: 700;
+}
+.heroFeatures span:first-child { padding-left: 0; }
+.heroFeatures span:last-child { border-right: 0; }
 .kicker {
   color: #129b98;
   font-size: 11px;
@@ -209,6 +242,9 @@
 .empty strong { display: block; margin-bottom: 6px; color: #102b46; font-size: 16px; }
 .error { border-color: #fecaca; background: #fef2f2; color: #b91c1c; }
 @media (max-width: 900px) {
+  .hero { padding: 42px 20px; }
+  .heroFeatures span { padding: 0 12px; font-size: 12px; }
+
   .categoryGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 640px) {
@@ -222,4 +258,11 @@
   .article { padding: 16px; }
   .article h3 { font-size: 16px; }
   .articleFooter { align-items: flex-start; flex-direction: column; }
+}
+
+@media (max-width: 560px) {
+  .hero { padding: 38px 18px; }
+  .heroFeatures { gap: 12px 0; }
+  .heroFeatures span { width: 50%; padding: 0 8px; border-right: 0; }
+  .heroFeatures span:nth-child(odd) { padding-left: 0; }
 }
