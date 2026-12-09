@@ -212,7 +212,7 @@ export default function Home() {
             </p>
             <div className="ea-hero-actions">
               <a className="ea-button" href="/mock-tests">Explore Mock Tests →</a>
-              <a className="ea-button ea-button-outline" href="/government-jobs">Latest Government Jobs</a>
+              <a className="ea-button ea-button-outline" href="/career-updates">Government Jobs & Updates</a>
             </div>
             <div className="ea-hero-points">
               <span>✓ Free learning previews</span>
