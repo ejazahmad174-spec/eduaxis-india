@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
-import StudentNavigation from '@/components/student/StudentNavigation';
+import PublicSiteHeader from '@/components/PublicSiteHeader';
 
 type Job = {
   id: string;
@@ -292,7 +292,7 @@ export default function CareerUpdatesPage() {
     }}>
 
       {/* Header */}
-      <StudentNavigation />
+      <PublicSiteHeader />
 
       {/* Hero */}
       <section style={{
@@ -329,31 +329,6 @@ export default function CareerUpdatesPage() {
             syllabi, scholarships and school or college entrance examinations.
           </p>
 
-          <div style={{
-            display: 'flex',
-            gap: '12px',
-            flexWrap: 'wrap',
-            marginTop: '22px',
-          }}>
-            {[
-              ['Government Jobs', jobs.length],
-              ['Career Updates', updates.length],
-            ].map(([label, count]) => (
-              <div key={String(label)} style={{
-                background: 'rgba(255,255,255,.12)',
-                border: '1px solid rgba(255,255,255,.18)',
-                padding: '11px 17px',
-                borderRadius: '9px',
-              }}>
-                <strong style={{ fontSize: '22px' }}>
-                  {loading ? '...' : count}
-                </strong>
-                <div style={{ fontSize: '12px', color: '#d8eee7' }}>
-                  {label}
-                </div>
-              </div>
-            ))}
-          </div>
         </div>
       </section>
 
