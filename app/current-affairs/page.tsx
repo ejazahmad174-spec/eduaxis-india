@@ -61,6 +61,7 @@ export default function CurrentAffairsPage() {
   const [items, setItems] = useState<CurrentAffairsItem[]>([]);
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [search, setSearch] = useState("");
+  const [selectedDate, setSelectedDate] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -122,6 +123,8 @@ export default function CurrentAffairsPage() {
 
     return items.filter((item) => {
       if (!categoryMatches(item.category, selectedCategory)) return false;
+      const itemDate = (item.original_published_at || item.approved_at || "").slice(0, 10);
+      if (selectedDate && itemDate !== selectedDate) return false;
       if (!term) return true;
 
       return [item.title, item.summary, item.content, item.source_name]
@@ -144,6 +147,33 @@ export default function CurrentAffairsPage() {
         features={["Daily Updates", "News Analysis", "Topic-wise", "Exam-wise", "Monthly Compilation"]}
       />
       <div className={styles.container}>
+        <section className={styles.filterBar} aria-label="Filter current affairs">
+          <input
+            className={styles.search}
+            type="search"
+            placeholder="Search current affairs by topic, date or keyword..."
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            aria-label="Search current affairs"
+          />
+          <input
+            className={styles.dateFilter}
+            type="date"
+            value={selectedDate}
+            onChange={(event) => setSelectedDate(event.target.value)}
+            aria-label="Select date"
+          />
+          <select
+            className={styles.categoryFilter}
+            value={selectedCategory}
+            onChange={(event) => setSelectedCategory(event.target.value)}
+            aria-label="Filter by category"
+          >
+            <option value="all">All Categories</option>
+            {categories.map((category) => <option key={category.id} value={category.id}>{category.title}</option>)}
+          </select>
+        </section>
+
         <section className={styles.categoryGrid} aria-label="Current affairs categories">
           {categories.map((category) => (
             <button
@@ -159,21 +189,10 @@ export default function CurrentAffairsPage() {
             </button>
           ))}
         </section>
-
-        <section className={styles.toolbar}>
-          <div>
-            <h2>{selectedCategory === "all" ? "Daily updates" : displayCategory(selectedCategory)}</h2>
-            <p>{filteredItems.length} verified updates available</p>
-          </div>
-          <input
-            className={styles.search}
-            type="search"
-            placeholder="Search current affairs..."
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            aria-label="Search current affairs"
-          />
-        </section>
+        <div className={styles.resultHeading}>
+          <h2>{selectedCategory === "all" ? "Daily updates" : displayCategory(selectedCategory)}</h2>
+          <p>{filteredItems.length} verified updates available</p>
+        </div>
 
         {loading && <div className={styles.state}>Loading the latest published updates...</div>}
         {error && <div className={styles.error}>{error}</div>}
