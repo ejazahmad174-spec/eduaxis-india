@@ -1,5 +1,5 @@
 .hero{position:relative;overflow:hidden;background:linear-gradient(112deg,#073b60 0%,#075e70 56%,#078477 100%);color:#fff;padding:36px 24px 38px}
-.inner{width:min(1320px,100%);min-height:250px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(300px,.7fr);align-items:center;gap:32px}
+.inner{width:min(1320px,100%);min-height:280px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(300px,.7fr);align-items:center;gap:32px}
 .copy{position:relative;z-index:1;max-width:790px}
 .eyebrow{color:#a2eee4;font-size:12px;font-weight:800;letter-spacing:1.8px;text-transform:uppercase;margin-bottom:12px}
 .copy h1{margin:0;color:#fff;font:800 clamp(34px,4.2vw,54px)/1.12 Manrope,Arial,sans-serif;letter-spacing:-1.5px}
@@ -16,3 +16,9 @@
 .controls{margin-top:22px}
 @media(max-width:850px){.hero{padding:34px 22px}.inner{grid-template-columns:minmax(0,1fr) 280px;gap:14px}.copy h1{font-size:clamp(31px,5vw,44px)}.copy p{font-size:15px}.features span{font-size:12px;padding:0 10px}}
 @media(max-width:650px){.hero{padding:32px 18px 26px}.inner{grid-template-columns:1fr;gap:4px}.artwork{min-height:150px;max-height:175px;order:2}.illustration{max-height:175px;width:min(100%,340px)}.copy h1{font-size:36px}.copy p{font-size:15px}.features{gap:9px 0}.features span{padding:0 9px;font-size:11px}.features span:first-child{padding-left:0}.rule{width:84px;height:6px;margin:13px 0}.controls{margin-top:17px}}
+
+.hero[data-variant="courses"] .copy{text-align:center;margin-inline:auto}
+.hero[data-variant="courses"] .rule{margin-left:auto;margin-right:auto}
+.hero[data-variant="courses"] .features{justify-content:center}
+.hero[data-variant="courses"] .copy p{margin-inline:auto}
+@media(max-width:650px){.hero[data-variant="courses"] .copy{text-align:left}.hero[data-variant="courses"] .rule{margin-left:0}.hero[data-variant="courses"] .features{justify-content:flex-start}}
