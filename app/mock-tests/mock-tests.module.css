@@ -9,6 +9,8 @@
   background: #f4f8fa;
 }
 .page * { box-sizing: border-box; }
+.page { font-family: 'DM Sans', sans-serif; }
+.page h1, .page h2, .page h3 { font-family: Manrope, 'DM Sans', sans-serif; }
 .backLink {
   display: inline-flex;
   align-items: center;
@@ -49,7 +51,7 @@
 .mockHeading h1 {
   margin: 8px 0 7px;
   color: #102b46;
-  font: 800 clamp(28px, 4vw, 38px)/1.15 Manrope, "Segoe UI", sans-serif;
+  font: 800 clamp(28px, 4vw, 38px)/1.15 Manrope, 'DM Sans', sans-serif;
   letter-spacing: -1.2px;
 }
 .mockHeading p {
@@ -87,7 +89,7 @@
 .groupHeading h2 {
   margin: 0;
   color: #102b46;
-  font: 800 24px/1.25 Manrope, "Segoe UI", sans-serif;
+  font: 800 24px/1.25 Manrope, 'DM Sans', sans-serif;
   letter-spacing: -.5px;
 }
 .groupHeading p {
@@ -172,7 +174,7 @@
 .seriesTitle {
   margin: 10px 0 7px;
   color: #102b46;
-  font: 800 20px/1.3 Manrope, "Segoe UI", sans-serif;
+  font: 800 20px/1.3 Manrope, 'DM Sans', sans-serif;
 }
 .seriesDescription {
   min-height: 40px;
@@ -264,7 +266,7 @@
 .detailCopy h1 {
   margin: 5px 0;
   color: #102b46;
-  font: 800 25px/1.25 Manrope, "Segoe UI", sans-serif;
+  font: 800 25px/1.25 Manrope, 'DM Sans', sans-serif;
 }
 .detailCopy p {
   margin: 0;
@@ -305,7 +307,7 @@
 .sectionHeading h2 {
   margin: 0;
   color: #102b46;
-  font: 800 21px/1.3 Manrope, "Segoe UI", sans-serif;
+  font: 800 21px/1.3 Manrope, 'DM Sans', sans-serif;
 }
 .sectionHeading p {
   margin: 4px 0 0;
@@ -348,7 +350,7 @@
 .testTitle {
   margin: 13px 0 9px;
   color: #102b46;
-  font: 750 17px/1.4 Manrope, "Segoe UI", sans-serif;
+  font: 750 17px/1.4 Manrope, 'DM Sans', sans-serif;
 }
 .testMeta {
   display: flex;
@@ -390,7 +392,7 @@
 .bundleOfferCopy strong {
   display: block;
   color: #102b46;
-  font: 800 16px/1.4 Manrope, "Segoe UI", sans-serif;
+  font: 800 16px/1.4 Manrope, 'DM Sans', sans-serif;
 }
 .bundleOfferCopy p {
   margin: 5px 0 0;
