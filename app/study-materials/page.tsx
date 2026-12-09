@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import PublicSiteHeader from '@/components/PublicSiteHeader';
+import PublicSectionHero from '@/components/PublicSectionHero';
 
 declare global {
   interface Window {
@@ -549,18 +550,13 @@ export default function StudyMaterialsPage() {
       <PublicSiteHeader />
 
 
-      <section className="study-hero">
-        <div className="study-hero-inner">
-          <div className="study-heading">
-            <label>LEARNING RESOURCES</label>
-            <h1>Study Materials</h1>
-            <p>
-              Find free notes, study guides and premium learning
-              resources for your examination.
-            </p>
-          </div>
-        </div>
-      </section>
+      <PublicSectionHero
+        variant="study-materials"
+        eyebrow="EDUAXIS INDIA · LEARNING RESOURCES"
+        title="Study Materials"
+        description="Find free notes, study guides, PDFs and other learning resources for your exam preparation and academic studies."
+        features={["Free notes", "PDF study guides", "Exam resources"]}
+      />
 
       <section className="study-container">
 
