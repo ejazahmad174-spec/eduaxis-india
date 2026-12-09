@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import styles from "./current-affairs.module.css";
 import PublicSiteHeader from '@/components/PublicSiteHeader';
+import PublicSectionHero from '@/components/PublicSectionHero';
 
 type CurrentAffairsItem = {
   id: string;
@@ -134,19 +135,14 @@ export default function CurrentAffairsPage() {
   return (
     <main className={styles.page}>
       <PublicSiteHeader />
-      <section className={styles.hero}>
-        <div className={styles.heroInner}>
-          <div className={styles.kicker}>EDUAXIS INDIA · DAILY UPDATES</div>
-          <h1>Daily <span>Current Affairs</span></h1>
-          <p>
-            Stay updated with the latest national, international and Bihar current affairs,
-            news analysis, editorials, topic-wise updates, quizzes and exam-oriented current affairs.
-          </p>
-          <div className={styles.heroFeatures} aria-label="Current affairs features">
-            <span>▣ Daily Updates</span><span>▤ News Analysis</span><span>▱ Topic-wise</span><span>◎ Exam-wise</span><span>▥ Monthly Compilation</span>
-          </div>
-        </div>
-      </section>
+      <PublicSectionHero
+        variant="current-affairs"
+        eyebrow="EDUAXIS INDIA · DAILY UPDATES"
+        title="Daily"
+        accent="Current Affairs"
+        description="Stay updated with the latest national, international and Bihar current affairs, news analysis, editorials, topic-wise updates, quizzes and exam-oriented current affairs."
+        features={["Daily Updates", "News Analysis", "Topic-wise", "Exam-wise", "Monthly Compilation"]}
+      />
       <div className={styles.container}>
         <section className={styles.categoryGrid} aria-label="Current affairs categories">
           {categories.map((category) => (
