@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import PublicSiteHeader from '@/components/PublicSiteHeader';
+import PublicSectionHero from '@/components/PublicSectionHero';
 
 type CareerUpdate = {
   id: string;
@@ -187,43 +188,12 @@ export default function CareerUpdatesPage() {
       {/* Header */}
       <PublicSiteHeader />
 
-      {/* Hero */}
-      <section style={{
-        background: 'linear-gradient(120deg, #123b5c, #176b55)',
-        color: '#fff',
-        padding: '42px 5%',
-      }}>
-        <div style={{ maxWidth: '1200px', margin: 'auto' }}>
-          <div style={{
-            fontSize: '13px',
-            fontWeight: 700,
-            color: '#a9e9d1',
-            letterSpacing: '1px',
-            marginBottom: '10px',
-          }}>
-            EDUAXIS INDIA · CAREER INFORMATION PORTAL
-          </div>
-
-          <h1 style={{
-            fontSize: 'clamp(28px, 4vw, 40px)',
-            margin: '0 0 12px',
-          }}>
-            Government Jobs & Updates
-          </h1>
-
-          <p style={{
-            maxWidth: '760px',
-            lineHeight: 1.7,
-            margin: 0,
-            color: '#e0f2ec',
-          }}>
-            Find verified government vacancies and daily official notices,
-            including recruitment updates, admit cards, results, answer keys,
-            syllabi, scholarships and school or college entrance examinations.
-          </p>
-
-        </div>
-      </section>
+      <PublicSectionHero
+        variant="government-jobs"
+        eyebrow="EDUAXIS INDIA · CAREER INFORMATION PORTAL"
+        title="Government Jobs & Updates"
+        description="Find verified government vacancies and official notices, including recruitment updates, admit cards, results, answer keys, syllabi, scholarships and school or college entrance examinations."
+      />
 
       <div style={{
         maxWidth: '1200px',
@@ -275,30 +245,22 @@ export default function CareerUpdatesPage() {
               );
             })}
           </div>
-        </section>
-
-        {/* Search and filters */}
-        <section style={{
-          display: 'flex',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: '12px',
-          marginBottom: '22px',
-        }}>
-          <input
-            type="search"
-            value={search}
-            onChange={event => setSearch(event.target.value)}
-            placeholder="Search jobs, exams or departments..."
-            style={{
-              flex: '1 1 280px',
-              padding: '12px 14px',
-              border: '1px solid #d5e0e9',
-              borderRadius: '8px',
-              fontSize: '14px',
-              background: '#fff',
-            }}
-          />
+          <div style={{ marginTop: '12px' }}>
+            <input
+              type="search"
+              value={search}
+              onChange={event => setSearch(event.target.value)}
+              placeholder="Search jobs, exams or departments..."
+              style={{
+                width: '100%',
+                padding: '12px 14px',
+                border: '1px solid #d5e0e9',
+                borderRadius: '8px',
+                fontSize: '14px',
+                background: '#fff',
+              }}
+            />
+          </div>
         </section>
 
         {/* Results heading */}
