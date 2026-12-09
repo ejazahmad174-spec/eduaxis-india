@@ -457,7 +457,7 @@
   .search { width: 100%; }
 }
 @media (max-width: 640px) {
-  .page { padding: 24px 14px 42px; }
+  .page { padding: 0 0 42px; }
   .seriesGrid, .testGrid { grid-template-columns: 1fr; }
   .seriesCard { min-height: 0; }
   .groupHeading { align-items: flex-start; flex-direction: column; }
