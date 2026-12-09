@@ -2,10 +2,9 @@
 .page {
   box-sizing: border-box;
   width: 100%;
-  max-width: 1320px;
   min-height: 100vh;
   margin: 0 auto;
-  padding: 30px 22px 64px;
+  padding: 0 0 64px;
   color: #172b3d;
   background: #f4f8fa;
 }
@@ -24,13 +23,22 @@
   text-decoration: none;
   cursor: pointer;
 }
+.mockHero {
+  background: linear-gradient(120deg, #102b46, #087f80);
+  color: #fff;
+  padding: 54px 24px 58px;
+}
+.mockHeroInner { width: min(1240px, 100%); margin: 0 auto; }
 .mockHeading {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   gap: 22px;
-  margin-bottom: 26px;
 }
+.mockHeading .eyebrow { color: #8fe5dc; }
+.mockHeading h1 { color: #fff; }
+.mockHeading p { color: #e2f1f2; }
+.mockHeading .search { border-color: #d5e6e8; }
 .eyebrow {
   color: #129b98;
   font-size: 11px;
@@ -457,4 +465,10 @@
   .detailCopy h1 { font-size: 21px; }
   .testSection { padding: 17px; }
   .sectionHeading { align-items: flex-start; flex-direction: column; }
+}
+
+@media (max-width: 720px) {
+  .mockHero { padding: 40px 18px 44px; }
+  .mockHeading { align-items: stretch; flex-direction: column; gap: 18px; }
+  .mockHeading .search { width: 100%; }
 }
