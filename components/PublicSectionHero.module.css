@@ -22,3 +22,6 @@
 .hero[data-variant="courses"] .features{justify-content:center}
 .hero[data-variant="courses"] .copy p{margin-inline:auto}
 @media(max-width:650px){.hero[data-variant="courses"] .copy{text-align:left}.hero[data-variant="courses"] .rule{margin-left:0}.hero[data-variant="courses"] .features{justify-content:flex-start}}
+
+.hero[data-variant="government-jobs"] .copy h1{white-space:nowrap;font-size:clamp(28px,3.2vw,46px)}
+@media(max-width:850px){.hero[data-variant="government-jobs"] .copy h1{white-space:normal;font-size:clamp(30px,5vw,42px)}}
