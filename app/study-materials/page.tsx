@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
-import StudentNavigation from '@/components/student/StudentNavigation';
+import PublicSiteHeader from '@/components/PublicSiteHeader';
 
 declare global {
   interface Window {
@@ -546,18 +546,23 @@ export default function StudyMaterialsPage() {
 
   return (
     <main className="study-page">
-      <StudentNavigation />
+      <PublicSiteHeader />
 
+
+      <section className="study-hero">
+        <div className="study-hero-inner">
+          <div className="study-heading">
+            <label>LEARNING RESOURCES</label>
+            <h1>Study Materials</h1>
+            <p>
+              Find free notes, study guides and premium learning
+              resources for your examination.
+            </p>
+          </div>
+        </div>
+      </section>
 
       <section className="study-container">
-        <div className="study-heading">
-          <label>LEARNING RESOURCES</label>
-          <h1>Study Materials</h1>
-          <p>
-            Find free notes, study guides and premium learning
-            resources for your examination.
-          </p>
-        </div>
 
         {message && <div className="study-message" role="status">{message}</div>}
 
@@ -726,10 +731,19 @@ export default function StudyMaterialsPage() {
           font-size: 14px;
         }
 
+        .study-hero {
+          background: linear-gradient(120deg, #102b46, #087f80);
+          color: #fff;
+          padding: 58px 24px 62px;
+        }
+        .study-hero-inner { width: min(1200px, 100%); margin: auto; }
+        .study-hero .study-heading label { color: #8fe5dc; }
+        .study-hero .study-heading h1 { color: #fff; font-size: clamp(36px, 5vw, 52px); }
+        .study-hero .study-heading p { color: #e2f1f2; max-width: 720px; }
         .study-container {
           max-width: 1200px;
           margin: auto;
-          padding: 55px 24px 70px;
+          padding: 34px 24px 70px;
         }
 
         .study-heading label,
