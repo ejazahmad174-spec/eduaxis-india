@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import PublicSiteHeader from '@/components/PublicSiteHeader';
+import PublicSectionHero from '@/components/PublicSectionHero';
 import styles from "./mock-tests.module.css";
 import { BSEB_CLASS_XII_BUNDLE_PRICE, BSEB_CLASS_XII_PLANNED_PREMIUM_TESTS, BSEB_CLASS_XII_SERIES, BSEB_LOGO_URL, MOCK_TEST_SERIES_GROUPS } from "@/lib/mock-test-series";
 
@@ -519,28 +520,22 @@ export default function StudentMockTestsPage() {
 
       {!selectedSeries ? (
         <>
-          <section className={styles.mockHero}>
-            <div className={styles.mockHeroInner}>
-              <div className={styles.mockHeading}>
-                <div>
-                  <div className={styles.eyebrow}>PRACTISE · EVALUATE · IMPROVE</div>
-                  <h1>Popular Mock Test Series</h1>
-                  <p>
-                    Choose your BSEB Class XII stream and subject. Every subject has
-                    its own 11-test bundle with one free test and ten premium tests planned.
-                  </p>
-                </div>
-                <input
-                  className={styles.search}
-                  type="search"
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Search a subject or test series..."
-                  aria-label="Search test series"
-                />
-              </div>
-            </div>
-          </section>
+          <PublicSectionHero
+            variant="mock-tests"
+            eyebrow="EDUAXIS INDIA · ONLINE TEST PRACTICE"
+            title="Popular Mock Test Series"
+            description="Choose from exam-wise and subject-wise mock tests to practise, improve your preparation and build confidence."
+            features={["Exam-wise practice", "Subject-wise series", "Free and premium tests"]}
+          >
+            <input
+              className={styles.search}
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search mock tests by name or subject..."
+              aria-label="Search test series"
+            />
+          </PublicSectionHero>
 
           {message && <div className={styles.alert}>{message}</div>}
           {loading && <div className={styles.loading}>Loading published mock test series...</div>}
