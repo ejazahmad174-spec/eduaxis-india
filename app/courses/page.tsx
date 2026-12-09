@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import PublicSiteHeader from '@/components/PublicSiteHeader';
+import PublicSectionHero from '@/components/PublicSectionHero';
 
 type Course = {
   id: string;
@@ -384,13 +385,12 @@ export default function CoursesPage() {
       <PublicSiteHeader />
 
 
-      <section className="courseHero">
-        <h1>Explore Our Courses</h1>
-        <p>
-          Learn at your own pace with structured courses, expert learning
-          resources and practice materials from EduAxis India.
-        </p>
-      </section>
+      <PublicSectionHero
+        variant="courses"
+        eyebrow="EDUAXIS INDIA · ONLINE COURSES"
+        title="Explore Our Courses"
+        description="Learn at your own pace with structured courses, expert learning resources and guided preparation for various exams and academic levels."
+      />
 
       <section className="courseContainer">
         <div className="courseFilters">
