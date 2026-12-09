@@ -10,7 +10,7 @@ const publicLinks = [
   { label: 'Courses', href: '/courses' },
   { label: 'Mock Tests', href: '/mock-tests' },
   { label: 'Study Materials', href: '/study-materials' },
-  { label: 'Government Jobs & Updates', href: '/government-jobs' },
+  { label: 'Government Jobs & Daily Updates', href: '/government-jobs' },
   { label: 'Blogs', href: '/blogs' },
   { label: 'Current Affairs', href: '/current-affairs' },
 ];
@@ -66,14 +66,11 @@ export default function PublicSiteHeader() {
 
           <div id="ea-public-navigation" className={`ea-public-nav-content ${menuOpen ? 'is-open' : ''}`}>
             <nav className="ea-public-links" aria-label="Main navigation">
-              {publicLinks.map((item) => {
-                const active = item.href === '/' ? pathname === '/' : pathname === item.href || pathname.startsWith(item.href + '/');
-                return (
-                  <Link key={item.href} href={item.href} className={active ? 'active' : undefined} aria-current={active ? 'page' : undefined}>
-                    {item.label}
-                  </Link>
-                );
-              })}
+              {publicLinks.map((item) => (
+                <Link key={item.href} href={item.href}>
+                  {item.label}
+                </Link>
+              ))}
             </nav>
 
             <div className="ea-public-actions">
