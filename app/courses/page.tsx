@@ -131,8 +131,10 @@ export default function CoursesPage() {
           min-height: 100vh;
           background: #f5f8fa;
           color: #172b3d;
-          font-family: Arial, sans-serif;
+          font-family: 'DM Sans', sans-serif;
         }
+
+        .coursePage h1, .coursePage h2, .coursePage h3 { font-family: Manrope, 'DM Sans', sans-serif; }
 
         .courseHeader {
           background: #102b46;
