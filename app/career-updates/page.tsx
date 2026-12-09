@@ -299,6 +299,7 @@ export default function CareerUpdatesPage() {
               background: '#fff',
             }}
           />
+        </section>
 
         {/* Results heading */}
         <div style={{ marginBottom: '17px' }}>
@@ -331,7 +332,7 @@ export default function CareerUpdatesPage() {
         )}
 
         {/* Database errors */}
-        {!loading && updateError && showUpdates && (
+        {!loading && updateError && (
           <div style={{
             background: '#fff0f0',
             color: '#b42318',
@@ -344,7 +345,7 @@ export default function CareerUpdatesPage() {
         )}
 
         {/* Career update cards */}
-        {!loading && showUpdates && !updateError && visibleUpdates.map(item => (
+        {!loading && !updateError && visibleUpdates.map(item => (
           <article
             key={item.id}
             style={{
