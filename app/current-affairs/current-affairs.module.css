@@ -248,7 +248,7 @@
   .categoryGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 640px) {
-  .page { padding: 28px 14px 50px; }
+  .page { padding: 0 0 50px; }
   .categoryGrid { gap: 9px; }
   .category { min-height: 160px; padding: 13px; }
   .category h2 { font-size: 13px; }
