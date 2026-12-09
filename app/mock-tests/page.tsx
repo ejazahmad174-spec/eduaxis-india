@@ -526,16 +526,7 @@ export default function StudentMockTestsPage() {
             title="Popular Mock Test Series"
             description="Choose from exam-wise and subject-wise mock tests to practise, improve your preparation and build confidence."
             features={["Exam-wise practice", "Subject-wise series", "Free and premium tests"]}
-          >
-            <input
-              className={styles.search}
-              type="search"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search mock tests by name or subject..."
-              aria-label="Search test series"
-            />
-          </PublicSectionHero>
+          />
 
           {message && <div className={styles.alert}>{message}</div>}
           {loading && <div className={styles.loading}>Loading published mock test series...</div>}
@@ -554,6 +545,16 @@ export default function StudentMockTestsPage() {
                         <h2>{group.name}</h2>
                         <p>{group.description}</p>
                       </div>
+                      {group.name === MOCK_TEST_SERIES_GROUPS[0]?.name && (
+                        <input
+                          className={styles.search}
+                          type="search"
+                          value={search}
+                          onChange={(event) => setSearch(event.target.value)}
+                          placeholder="Search mock tests by name or subject..."
+                          aria-label="Search test series"
+                        />
+                      )}
                       <span className={styles.groupCount}>{groupSeries.length} subject bundles</span>
                     </div>
 
