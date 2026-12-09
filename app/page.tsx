@@ -67,6 +67,30 @@ const mockTests = [
     authority: "Bihar School Examination Board, Patna",
     logo: "https://img.collegedunia.com/public/college_data/images/logos/BSEB_LOGO.png",
   },
+  {
+    name: "Class X",
+    detail: "Bihar Board Class X examination",
+    authority: "Bihar School Examination Board, Patna",
+    logo: "https://img.collegedunia.com/public/college_data/images/logos/BSEB_LOGO.png",
+  },
+  {
+    name: "Commerce – Class XII",
+    detail: "Bihar Board Class XII Commerce stream",
+    authority: "Bihar School Examination Board, Patna",
+    logo: "https://img.collegedunia.com/public/college_data/images/logos/BSEB_LOGO.png",
+  },
+  {
+    name: "Science – Class XII",
+    detail: "Bihar Board Class XII Science stream",
+    authority: "Bihar School Examination Board, Patna",
+    logo: "https://img.collegedunia.com/public/college_data/images/logos/BSEB_LOGO.png",
+  },
+  {
+    name: "Arts – Class XII",
+    detail: "Bihar Board Class XII Arts stream",
+    authority: "Bihar School Examination Board, Patna",
+    logo: "https://img.collegedunia.com/public/college_data/images/logos/BSEB_LOGO.png",
+  },
 ];
 
 const services = [
