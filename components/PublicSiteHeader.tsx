@@ -10,7 +10,7 @@ const publicLinks = [
   { label: 'Courses', href: '/courses' },
   { label: 'Mock Tests', href: '/mock-tests' },
   { label: 'Study Materials', href: '/study-materials' },
-  { label: 'Government Jobs & Daily Updates', href: '/government-jobs' },
+  { label: 'Government Jobs & Updates', href: '/career-updates' },
   { label: 'Blogs', href: '/blogs' },
   { label: 'Current Affairs', href: '/current-affairs' },
 ];
