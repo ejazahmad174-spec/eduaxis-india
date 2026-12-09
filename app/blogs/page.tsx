@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import PublicSiteHeader from '@/components/PublicSiteHeader';
+import PublicSectionHero from '@/components/PublicSectionHero';
 
 type Language = 'English' | 'Hindi' | 'Urdu';
 
@@ -184,30 +185,14 @@ export default function BlogsPage() {
     <main className="blogPage">
       <PublicSiteHeader />
 
-      <section className="blogHero">
-        <div className="wrap blogHeroInner">
-          <div className="blogEyebrow">THE EDUAXIS KNOWLEDGE HUB</div>
-
-          <h1>
-            Knowledge Beyond
-            <br />
-            <em>Textbooks.</em>
-          </h1>
-
-          <p>
-            Explore ideas, discover knowledge and find inspiration.
-            A space for students and curious minds to learn, think
-            and grow.
-          </p>
-
-          <div className="blogHighlights">
-            <span>✦ Education</span>
-            <span>✦ Motivation</span>
-            <span>✦ Knowledge</span>
-            <span>✦ Life Lessons</span>
-          </div>
-        </div>
-      </section>
+      <PublicSectionHero
+        variant="blogs"
+        eyebrow="THE EDUAXIS KNOWLEDGE HUB"
+        title="Knowledge Beyond"
+        accent="Textbooks."
+        description="Explore ideas, insights and practical knowledge on education, exams, career, current affairs and more."
+        features={["Education", "Exam Preparation", "Motivation", "Knowledge", "Life Lessons"]}
+      />
 
       <section className="wrap authorInviteSection">
         <div className="authorInviteCard">
