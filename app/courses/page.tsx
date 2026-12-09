@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
-import StudentNavigation from '@/components/student/StudentNavigation';
+import PublicSiteHeader from '@/components/PublicSiteHeader';
 
 type Course = {
   id: string;
@@ -381,7 +381,7 @@ export default function CoursesPage() {
         }
       `}</style>
 
-      <StudentNavigation />
+      <PublicSiteHeader />
 
 
       <section className="courseHero">
