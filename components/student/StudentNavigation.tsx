@@ -10,7 +10,7 @@ const studentLinks = [
   { label: 'Study Materials', href: '/study-materials' },
   { label: 'Courses', href: '/courses' },
   { label: 'Mock Tests', href: '/mock-tests' },
-  { label: 'Government Jobs & Daily Updates', href: '/career-updates' },
+  { label: 'Government Jobs & Updates', href: '/career-updates' },
 ];
 
 export default function StudentNavigation() {
