@@ -74,7 +74,7 @@
   border-color: #129b98;
   box-shadow: 0 0 0 3px #129b9818;
 }
-.group { margin-top: 34px; }
+.group { width: min(1320px, calc(100% - 48px)); margin: 34px auto 0; }
 .groupHeading {
   display: flex;
   align-items: flex-end;
@@ -82,6 +82,8 @@
   gap: 16px;
   margin-bottom: 16px;
 }
+.groupHeading > div { flex: 1 1 auto; min-width: 0; }
+.groupHeading .search { width: min(380px, 32vw); }
 .groupHeading h2 {
   margin: 0;
   color: #102b46;
@@ -101,7 +103,7 @@
 }
 .seriesGrid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 17px;
 }
 .seriesCard {
@@ -455,12 +457,15 @@
   .seriesGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mockHeading { align-items: flex-start; flex-direction: column; }
   .search { width: 100%; }
+  .groupHeading .search { width: min(380px, 100%); }
 }
 @media (max-width: 640px) {
   .page { padding: 0 0 42px; }
   .seriesGrid, .testGrid { grid-template-columns: 1fr; }
   .seriesCard { min-height: 0; }
+  .group { width: calc(100% - 32px); }
   .groupHeading { align-items: flex-start; flex-direction: column; }
+  .groupHeading .search { width: 100%; }
   .detailTop { align-items: flex-start; flex-wrap: wrap; padding: 17px; }
   .detailCopy h1 { font-size: 21px; }
   .testSection { padding: 17px; }
