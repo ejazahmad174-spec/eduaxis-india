@@ -12,7 +12,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/blogs",
     "/career-updates",
     "/courses",
-    "/government-jobs",
     "/mock-tests",
     "/study-materials",
   ];
