@@ -6,27 +6,6 @@ import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import PublicSiteHeader from '@/components/PublicSiteHeader';
 
-type Job = {
-  id: string;
-  title: string;
-  organization: string | null;
-  post_name: string | null;
-  state: string | null;
-  vacancies: string | number | null;
-  qualification: string | null;
-  application_fee: string | null;
-  notification_url: string | null;
-  apply_url: string | null;
-  last_date: string | null;
-  status: string;
-  job_category: string | null;
-  age_limit: string | null;
-  application_start_date: string | null;
-  official_website: string | null;
-  last_verified_at: string | null;
-  created_at: string;
-};
-
 type CareerUpdate = {
   id: string;
   category: string;
@@ -68,38 +47,12 @@ const sections = [
   { value: 'other_update', label: 'Other Updates' },
 ];
 
-const jobCategories = [
-  'All Categories',
-  'Bihar Government Jobs',
-  'Central Government Jobs',
-  'Teaching Jobs',
-  'Banking Jobs',
-  'Railway Jobs',
-  'Defence Jobs',
-  'Other State Government Jobs',
-  'Other Government Jobs',
-];
-
 function formatDate(value: string | null) {
   if (!value) return 'Not specified';
 
   const date = new Date(value.slice(0, 10) + 'T00:00:00');
 
   if (Number.isNaN(date.getTime())) return value;
-
-  return date.toLocaleDateString('en-IN', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  });
-}
-
-function formatVerified(value: string | null) {
-  if (!value) return 'Not recorded';
-
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) return 'Not recorded';
 
   return date.toLocaleDateString('en-IN', {
     day: '2-digit',
@@ -131,99 +84,55 @@ case 'admission':
 }
 
 export default function CareerUpdatesPage() {
-  const [jobs, setJobs] = useState<Job[]>([]);
   const [updates, setUpdates] = useState<CareerUpdate[]>([]);
 
   const [selectedSection, setSelectedSection] = useState('all');
   const [search, setSearch] = useState('');
-  const [jobCategory, setJobCategory] = useState('All Categories');
-  const [showClosed, setShowClosed] = useState(false);
 
   const [loading, setLoading] = useState(true);
-  const [jobError, setJobError] = useState('');
   const [updateError, setUpdateError] = useState('');
 
   useEffect(() => {
     let active = true;
 
-    async function loadAllData() {
-      const client = supabase;
-
-      if (!client) {
-        setJobError('Unable to connect to the database.');
+    async function loadCareerUpdates() {
+      if (!supabase) {
         setUpdateError('Unable to connect to the database.');
         setLoading(false);
         return;
       }
 
-      const [jobsResult, updatesResult] = await Promise.all([
-        client
-          .from('government_jobs')
-          .select('id,title,organization,post_name,state,vacancies,qualification,application_fee,notification_url,apply_url,last_date,status,job_category,age_limit,application_start_date,official_website,last_verified_at,created_at')
-          .in('status', ['published', 'closed'])
-          .order('created_at', { ascending: false }),
-
-        client
-          .from('career_updates')
-          .select('*')
-          .eq('status', 'published')
-          .order('created_at', { ascending: false }),
-      ]);
+      const { data, error } = await supabase
+        .from('career_updates')
+        .select('*')
+        .eq('status', 'published')
+        .order('created_at', { ascending: false });
 
       if (!active) return;
 
-      if (jobsResult.error) {
-        setJobError('Government job listings could not be loaded.');
+      if (error) {
+        setUpdateError('Career updates could not be loaded. Please refresh the page.');
       } else {
-        setJobs((jobsResult.data || []) as Job[]);
-      }
-
-      if (updatesResult.error) {
-        setUpdateError('Career updates could not be loaded.');
-      } else {
-        setUpdates((updatesResult.data || []) as CareerUpdate[]);
+        setUpdates((data || []) as CareerUpdate[]);
       }
 
       setLoading(false);
     }
 
-    loadAllData();
+    void loadCareerUpdates();
 
     return () => {
       active = false;
     };
   }, []);
 
-  const visibleJobs = useMemo(() => {
-    const term = search.trim().toLowerCase();
-
-    return jobs.filter(job => {
-      const matchesSearch = !term || [
-        job.title,
-        job.organization,
-        job.post_name,
-        job.state,
-        job.qualification,
-        job.job_category,
-      ].some(value => value?.toLowerCase().includes(term));
-
-      const matchesCategory =
-        jobCategory === 'All Categories' ||
-        job.job_category === jobCategory;
-
-      const matchesStatus = showClosed || job.status !== 'closed';
-
-      return matchesSearch && matchesCategory && matchesStatus;
-    });
-  }, [jobs, search, jobCategory, showClosed]);
-
-  
   const visibleUpdates = useMemo(() => {
     const term = search.trim().toLowerCase();
 
     return updates.filter(item => {
       const matchesSection =
         selectedSection === 'all' ||
+        (selectedSection === 'jobs' && ['jobs', 'recruitment_notice'].includes(item.category)) ||
         item.category === selectedSection;
 
       const searchableText = [
@@ -250,17 +159,9 @@ export default function CareerUpdatesPage() {
 
   
   const counts = useMemo(() => {
-    const activeGovernmentJobs = jobs.filter(
-      job => showClosed || job.status !== 'closed'
-    ).length;
-
-    const manualJobs = updates.filter(
-      item => item.category === 'jobs'
-    ).length;
-
     const result: Record<string, number> = {
-      all: activeGovernmentJobs + updates.length,
-      jobs: activeGovernmentJobs + manualJobs,
+      all: updates.length,
+      jobs: updates.filter(item => ['jobs', 'recruitment_notice'].includes(item.category)).length,
     };
 
     sections.forEach(section => {
@@ -272,17 +173,9 @@ export default function CareerUpdatesPage() {
     });
 
     return result;
-  }, [jobs, updates, showClosed]);
+  }, [updates]);
 
-
-  const showJobs =
-    selectedSection === 'all' || selectedSection === 'jobs';
-
-  const showUpdates = true;
-
-  const totalVisible =
-    (showJobs ? visibleJobs.length : 0) +
-    (showUpdates ? visibleUpdates.length : 0);
+  const totalVisible = visibleUpdates.length;
 
   return (
     <main style={{
@@ -315,7 +208,7 @@ export default function CareerUpdatesPage() {
             fontSize: 'clamp(28px, 4vw, 40px)',
             margin: '0 0 12px',
           }}>
-            Government Jobs & Daily Updates
+            Government Jobs & Updates
           </h1>
 
           <p style={{
@@ -407,43 +300,6 @@ export default function CareerUpdatesPage() {
             }}
           />
 
-          {selectedSection === 'jobs' && (
-            <select
-              value={jobCategory}
-              onChange={event => setJobCategory(event.target.value)}
-              style={{
-                flex: '1 1 210px',
-                padding: '12px',
-                border: '1px solid #d5e0e9',
-                borderRadius: '8px',
-                background: '#fff',
-                fontSize: '14px',
-              }}
-            >
-              {jobCategories.map(item => (
-                <option key={item} value={item}>{item}</option>
-              ))}
-            </select>
-          )}
-
-          {selectedSection === 'jobs' && (
-            <label style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              color: '#52677d',
-              fontSize: '13px',
-            }}>
-              <input
-                type="checkbox"
-                checked={showClosed}
-                onChange={event => setShowClosed(event.target.checked)}
-              />
-              Show closed vacancies
-            </label>
-          )}
-        </section>
-
         {/* Results heading */}
         <div style={{ marginBottom: '17px' }}>
           <h2 style={{ margin: 0, fontSize: '22px' }}>
@@ -475,18 +331,6 @@ export default function CareerUpdatesPage() {
         )}
 
         {/* Database errors */}
-        {!loading && jobError && showJobs && (
-          <div style={{
-            background: '#fff0f0',
-            color: '#b42318',
-            padding: '15px',
-            borderRadius: '9px',
-            marginBottom: '12px',
-          }}>
-            {jobError}
-          </div>
-        )}
-
         {!loading && updateError && showUpdates && (
           <div style={{
             background: '#fff0f0',
@@ -498,185 +342,6 @@ export default function CareerUpdatesPage() {
             {updateError}
           </div>
         )}
-
-        {/* Government job cards */}
-        {!loading && showJobs && !jobError && visibleJobs.map(job => (
-          <article
-            key={job.id}
-            style={{
-              background: '#fff',
-              border: '1px solid #e1e8ef',
-              borderRadius: '11px',
-              padding: '20px',
-              marginBottom: '16px',
-              boxShadow: '0 2px 8px rgba(20, 45, 70, 0.035)',
-            }}
-          >
-            <div style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'flex-start',
-              gap: '12px',
-              flexWrap: 'wrap',
-            }}>
-              <div style={{ flex: '1 1 400px' }}>
-                <span style={{
-                  color: '#126b45',
-                  fontSize: '12px',
-                  fontWeight: 700,
-                }}>
-                  {job.job_category || 'Government Jobs'}
-                  {job.state ? ` · ${job.state}` : ''}
-                </span>
-
-                <h3 style={{
-                  fontSize: '19px',
-                  lineHeight: 1.4,
-                  margin: '7px 0',
-                  color: '#17324d',
-                }}>
-                  {job.title}
-                </h3>
-
-                <p style={{
-                  margin: 0,
-                  fontSize: '13px',
-                  color: '#52677d',
-                }}>
-                  {job.organization || 'Recruiting organisation not specified'}
-                  {job.post_name ? ` · ${job.post_name}` : ''}
-                </p>
-              </div>
-
-              <span style={{
-                background: job.status === 'closed' ? '#fff0f0' : '#e9f7f0',
-                color: job.status === 'closed' ? '#ad3030' : '#087443',
-                padding: '6px 10px',
-                borderRadius: '20px',
-                fontSize: '11px',
-                fontWeight: 700,
-              }}>
-                {job.status === 'closed' ? 'Application Closed' : 'Published'}
-              </span>
-            </div>
-
-            <div style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit,minmax(145px,1fr))',
-              gap: '10px',
-              margin: '18px 0',
-            }}>
-              {[
-                ['Total Vacancies', job.vacancies || 'As per notification'],
-                ['Qualification', job.qualification || 'As per notification'],
-                ['Age Limit', job.age_limit || 'As per notification'],
-                ['Application Fee', job.application_fee || 'As per notification'],
-                ['Application Starts', formatDate(job.application_start_date)],
-                ['Last Date', formatDate(job.last_date)],
-              ].map(([label, value]) => (
-                <div key={label} style={{
-                  background: '#f5f8fc',
-                  borderRadius: '7px',
-                  padding: '11px',
-                }}>
-                  <div style={{
-                    color: '#71869a',
-                    fontSize: '10px',
-                    fontWeight: 700,
-                    marginBottom: '5px',
-                  }}>
-                    {label}
-                  </div>
-                  <div style={{
-                    color: '#17324d',
-                    fontSize: '13px',
-                    fontWeight: 600,
-                    overflowWrap: 'anywhere',
-                  }}>
-                    {value}
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              gap: '12px',
-              flexWrap: 'wrap',
-              borderTop: '1px solid #edf1f5',
-              paddingTop: '14px',
-            }}>
-              <span style={{ color: '#8293a2', fontSize: '11px' }}>
-                Last verified: {formatVerified(job.last_verified_at)}
-              </span>
-
-              <div style={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                gap: '8px',
-              }}>
-                {job.notification_url && (
-                  <a
-                    href={job.notification_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    style={{
-                      background: '#eaf2fa',
-                      color: '#174a7c',
-                      padding: '9px 12px',
-                      borderRadius: '6px',
-                      textDecoration: 'none',
-                      fontWeight: 700,
-                      fontSize: '12px',
-                    }}
-                  >
-                    Official Notification ↗
-                  </a>
-                )}
-
-                {job.official_website && (
-                  <a
-                    href={job.official_website}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    style={{
-                      background: '#f0f3f6',
-                      color: '#34536e',
-                      padding: '9px 12px',
-                      borderRadius: '6px',
-                      textDecoration: 'none',
-                      fontWeight: 700,
-                      fontSize: '12px',
-                    }}
-                  >
-                    Official Website ↗
-                  </a>
-                )}
-
-                {job.apply_url && job.status !== 'closed' && (
-                  <a
-                    href={job.apply_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    style={{
-                      background: '#126b45',
-                      color: '#fff',
-                      padding: '9px 12px',
-                      borderRadius: '6px',
-                      textDecoration: 'none',
-                      fontWeight: 700,
-                      fontSize: '12px',
-                    }}
-                  >
-                    Apply Online ↗
-                  </a>
-                )}
-              </div>
-            </div>
-          </article>
-        ))}
 
         {/* Career update cards */}
         {!loading && showUpdates && !updateError && visibleUpdates.map(item => (
@@ -897,7 +562,7 @@ export default function CareerUpdatesPage() {
         ))}
 
         {/* Empty state */}
-        {!loading && totalVisible === 0 && !jobError && !updateError && (
+        {!loading && totalVisible === 0 && !updateError && (
           <div style={{
             background: '#fff',
             border: '1px solid #e3eaf1',
