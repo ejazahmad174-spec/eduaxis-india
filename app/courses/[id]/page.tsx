@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
+import StudentNavigation from '@/components/student/StudentNavigation';
 
 type Course = {
   id: string;
@@ -1066,20 +1067,7 @@ export default function CourseDetailPage() {
         }
       `}</style>
 
-      <header className="studentCourseHeader">
-        <div className="studentCourseHeaderInner">
-          <Link href="/" className="studentCourseBrand">
-            EduAxis India
-          </Link>
-
-          <nav className="studentCourseNav">
-            <Link href="/">Home</Link>
-            <Link href="/courses">All Courses</Link>
-            <Link href="/blogs">Blogs</Link>
-            <Link href="/student/dashboard">My Dashboard</Link>
-          </nav>
-        </div>
-      </header>
+      <StudentNavigation />
 
       {loading ? (
         <div className="studentCourseContainer">

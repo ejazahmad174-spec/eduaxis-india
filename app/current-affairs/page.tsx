@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import styles from "./current-affairs.module.css";
+import StudentNavigation from "@/components/student/StudentNavigation";
 
 type CurrentAffairsItem = {
   id: string;
@@ -132,6 +133,7 @@ export default function CurrentAffairsPage() {
 
   return (
     <main className={styles.page}>
+      <StudentNavigation />
       <div className={styles.container}>
         <Link href="/" className={styles.back}>← Back to EduAxis India</Link>
 
