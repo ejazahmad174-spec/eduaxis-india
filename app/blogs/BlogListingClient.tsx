@@ -3,6 +3,7 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
+import StudentNavigation from '@/components/student/StudentNavigation';
 
 type Language = 'English' | 'Hindi' | 'Urdu';
 
@@ -144,33 +145,7 @@ export default function BlogsPage({ initialArticles }: { initialArticles: Articl
 
   return (
     <main className="blogPage">
-      <div className="top">
-        <div className="wrap topin">
-          <span>EduAxis India Knowledge Hub</span>
-          <span>Learn · Think · Grow</span>
-        </div>
-      </div>
-
-      <header className="wrap blogNav">
-        <Link href="/" className="brand">
-          <i>E</i>
-          <span>
-            EduAxis <b>India</b>
-            <small>LEARN. PREPARE. PROGRESS.</small>
-          </span>
-        </Link>
-
-        <nav>
-          <Link href="/">Home</Link>
-          <Link href="/study-materials">Study Materials</Link>
-          <Link href="/government-jobs">Government Jobs</Link>
-          <Link href="/mock-tests">Mock Tests</Link>
-        </nav>
-
-        <Link className="login" href="/student/login">
-          Student Login
-        </Link>
-      </header>
+      <StudentNavigation />
 
       <section className="blogHero">
         <div className="wrap blogHeroInner">
