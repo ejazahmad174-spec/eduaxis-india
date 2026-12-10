@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
+import { usePathname } from 'next/navigation';
 import StudentNavigation from '@/components/student/StudentNavigation';
 
 type Job = {
@@ -131,6 +132,8 @@ case 'admission':
 }
 
 export default function CareerUpdatesPage() {
+  const pathname = usePathname();
+  const isStudentPortal = pathname.startsWith("/student/");
   const [jobs, setJobs] = useState<Job[]>([]);
   const [updates, setUpdates] = useState<CareerUpdate[]>([]);
 
@@ -747,7 +750,7 @@ export default function CareerUpdatesPage() {
   color: '#17324d',
 }}>
   <Link
-    href={`/career-updates/${item.id}`}
+    href={(isStudentPortal ? `/student/government-jobs/${item.id}` : `/career-updates/${item.id}`)}
     style={{ color: '#17324d', textDecoration: 'none' }}
   >
     {item.title}
