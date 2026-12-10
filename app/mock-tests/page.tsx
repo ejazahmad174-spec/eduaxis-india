@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import PublicSiteHeader from '@/components/PublicSiteHeader';
+import StudentNavigation from '@/components/student/StudentNavigation';
 import PublicSectionHero from '@/components/PublicSectionHero';
 import styles from "./mock-tests.module.css";
 import { BSEB_CLASS_XII_BUNDLE_PRICE, BSEB_CLASS_XII_PLANNED_PREMIUM_TESTS, BSEB_CLASS_XII_SERIES, BSEB_LOGO_URL, MOCK_TEST_SERIES_GROUPS } from "@/lib/mock-test-series";
@@ -76,6 +77,8 @@ export default function StudentMockTestsPage() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [processingTest, setProcessingTest] = useState("");
+  const [studentAuthChecked, setStudentAuthChecked] = useState(false);
+  const [isStudentAuthenticated, setIsStudentAuthenticated] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -83,6 +86,7 @@ export default function StudentMockTestsPage() {
     async function loadTests() {
       if (!supabase) {
         setError("Website connection is not configured.");
+        setStudentAuthChecked(true);
         setLoading(false);
         return;
       }
@@ -97,6 +101,8 @@ export default function StudentMockTestsPage() {
       if (!active) return;
 
       const user = authError ? null : authData.user;
+      setIsStudentAuthenticated(!!user && !user.is_anonymous);
+      setStudentAuthChecked(true);
 
       const { data, error: testError } = await supabase
         .from("mock_tests")
@@ -516,7 +522,9 @@ export default function StudentMockTestsPage() {
 
   return (
     <main className={styles.page}>
-      <PublicSiteHeader />
+      {studentAuthChecked ? (
+        isStudentAuthenticated ? <StudentNavigation /> : <PublicSiteHeader />
+      ) : null}
 
       {!selectedSeries ? (
         <>
