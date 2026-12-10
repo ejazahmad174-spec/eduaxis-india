@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import PublicSiteHeader from '@/components/PublicSiteHeader';
+import StudentNavigation from '@/components/student/StudentNavigation';
 import PublicSectionHero from '@/components/PublicSectionHero';
 
 type Course = {
@@ -35,6 +36,8 @@ export default function CoursesPage() {
   const [selectedClass, setSelectedClass] = useState('all');
   const [selectedSubject, setSelectedSubject] = useState('all');
   const [selectedBoard, setSelectedBoard] = useState('all');
+  const [studentAuthChecked, setStudentAuthChecked] = useState(false);
+  const [isStudentAuthenticated, setIsStudentAuthenticated] = useState(false);
 
   useEffect(() => {
     loadCourses();
@@ -43,10 +46,15 @@ export default function CoursesPage() {
   async function loadCourses() {
     if (!supabase) {
       setLoading(false);
+      setStudentAuthChecked(true);
       return;
     }
 
     setLoading(true);
+    const { data: authData, error: authError } = await supabase.auth.getUser();
+    const user = authError ? null : authData.user;
+    setIsStudentAuthenticated(Boolean(user && !user.is_anonymous));
+    setStudentAuthChecked(true);
 
     const { data, error } = await supabase
       .from('courses')
@@ -384,7 +392,7 @@ export default function CoursesPage() {
         }
       `}</style>
 
-      <PublicSiteHeader />
+      {studentAuthChecked ? (isStudentAuthenticated ? <StudentNavigation /> : <PublicSiteHeader />) : null}
 
 
       <PublicSectionHero
