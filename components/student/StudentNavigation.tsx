@@ -11,6 +11,7 @@ const studentLinks = [
   { label: 'Courses', href: '/courses' },
   { label: 'Mock Tests', href: '/mock-tests' },
   { label: 'Government Jobs & Updates', href: '/career-updates' },
+  { label: 'Current Affairs', href: '/current-affairs' },
 ];
 
 export default function StudentNavigation() {
