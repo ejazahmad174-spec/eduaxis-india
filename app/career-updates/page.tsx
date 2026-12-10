@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import PublicSiteHeader from '@/components/PublicSiteHeader';
+import StudentNavigation from '@/components/student/StudentNavigation';
 import PublicSectionHero from '@/components/PublicSectionHero';
 
 type CareerUpdate = {
@@ -92,6 +93,8 @@ export default function CareerUpdatesPage() {
 
   const [loading, setLoading] = useState(true);
   const [updateError, setUpdateError] = useState('');
+  const [studentAuthChecked, setStudentAuthChecked] = useState(false);
+  const [isStudentAuthenticated, setIsStudentAuthenticated] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -100,8 +103,15 @@ export default function CareerUpdatesPage() {
       if (!supabase) {
         setUpdateError('Unable to connect to the database.');
         setLoading(false);
+        setStudentAuthChecked(true);
         return;
       }
+
+      const { data: authData, error: authError } = await supabase.auth.getUser();
+      if (!active) return;
+      const user = authError ? null : authData.user;
+      setIsStudentAuthenticated(Boolean(user && !user.is_anonymous));
+      setStudentAuthChecked(true);
 
       const { data, error } = await supabase
         .from('career_updates')
@@ -186,7 +196,7 @@ export default function CareerUpdatesPage() {
     }}>
 
       {/* Header */}
-      <PublicSiteHeader />
+      {studentAuthChecked ? (isStudentAuthenticated ? <StudentNavigation /> : <PublicSiteHeader />) : null}
 
       <PublicSectionHero
         variant="government-jobs"
