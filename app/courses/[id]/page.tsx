@@ -2,7 +2,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import StudentNavigation from '@/components/student/StudentNavigation';
@@ -114,6 +114,8 @@ function getRazorpayConstructor(): RazorpayConstructor | undefined {
 }
 
 export default function CourseDetailPage() {
+  const pathname = usePathname();
+  const isStudentPortal = pathname.startsWith("/student/");
   const params = useParams<{ id: string }>();
   const courseId = params.id;
 
@@ -356,14 +358,14 @@ export default function CourseDetailPage() {
 
     if (!userId) {
       window.location.href =
-        `/student/login?next=${encodeURIComponent(`/courses/${courseId}`)}`;
+        `/student/login?next=${encodeURIComponent(`${isStudentPortal ? "/student/courses" : "/courses"}/${courseId}`)}`;
       return;
     }
 
     const { data: currentUserData, error: currentUserError } = await supabase.auth.getUser();
     if (currentUserError || !currentUserData.user || currentUserData.user.is_anonymous) {
       window.location.href =
-        `/student/login?next=${encodeURIComponent(`/courses/${courseId}`)}`;
+        `/student/login?next=${encodeURIComponent(`${isStudentPortal ? "/student/courses" : "/courses"}/${courseId}`)}`;
       return;
     }
 
@@ -383,7 +385,7 @@ export default function CourseDetailPage() {
 
       if (sessionError || !accessToken) {
         window.location.href =
-          `/student/login?next=${encodeURIComponent(`/courses/${courseId}`)}`;
+          `/student/login?next=${encodeURIComponent(`${isStudentPortal ? "/student/courses" : "/courses"}/${courseId}`)}`;
         return;
       }
 
@@ -411,7 +413,7 @@ export default function CourseDetailPage() {
       if (!orderResponse.ok) {
         if (orderResponse.status === 401) {
           window.location.href =
-            `/student/login?next=${encodeURIComponent(`/courses/${courseId}`)}`;
+            `/student/login?next=${encodeURIComponent(`${isStudentPortal ? "/student/courses" : "/courses"}/${courseId}`)}`;
           return;
         }
 
@@ -1078,7 +1080,7 @@ export default function CourseDetailPage() {
           <div className="studentEmpty">
             <h2>Course unavailable</h2>
             <p>{error || 'This course could not be found.'}</p>
-            <Link href="/courses">Browse all courses</Link>
+            <Link href={isStudentPortal ? "/student/courses" : "/courses"}>Browse all courses</Link>
           </div>
         </div>
       ) : (
@@ -1436,7 +1438,7 @@ export default function CourseDetailPage() {
                   resources.
                 </p>
                 <Link
-                  href={`/student/login?next=${encodeURIComponent(`/courses/${courseId}`)}`}
+                  href={`/student/login?next=${encodeURIComponent(`${isStudentPortal ? "/student/courses" : "/courses"}/${courseId}`)}`}
                 >
                   Student Login
                 </Link>
