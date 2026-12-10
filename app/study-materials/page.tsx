@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import PublicSiteHeader from '@/components/PublicSiteHeader';
+import StudentNavigation from '@/components/student/StudentNavigation';
 import PublicSectionHero from '@/components/PublicSectionHero';
 
 declare global {
@@ -70,6 +71,8 @@ export default function StudyMaterialsPage() {
   const [isQaAccount, setIsQaAccount] = useState<boolean | null>(null);
   const [qaCheckoutEnabled, setQaCheckoutEnabled] = useState(false);
   const [processingMaterial, setProcessingMaterial] = useState('');
+  const [studentAuthChecked, setStudentAuthChecked] = useState(false);
+  const [isStudentAuthenticated, setIsStudentAuthenticated] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -78,6 +81,7 @@ export default function StudyMaterialsPage() {
       if (!supabase) {
         setError('Website connection is not configured.');
         setLoading(false);
+        setStudentAuthChecked(true);
         return;
       }
 
@@ -86,6 +90,8 @@ export default function StudyMaterialsPage() {
       const { data: authData, error: authError } = await supabase.auth.getUser();
       if (!active) return;
       const user = authError ? null : authData.user;
+      setIsStudentAuthenticated(Boolean(user && !user.is_anonymous));
+      setStudentAuthChecked(true);
 
       const [freeResult, premiumResult] = await Promise.all([
         supabase
@@ -547,8 +553,9 @@ export default function StudyMaterialsPage() {
 
   return (
     <main className="study-page">
-      <PublicSiteHeader />
-
+      {studentAuthChecked ? (
+        isStudentAuthenticated ? <StudentNavigation /> : <PublicSiteHeader />
+      ) : null}
 
       <PublicSectionHero
         variant="study-materials"
