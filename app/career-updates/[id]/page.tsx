@@ -1,6 +1,7 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
+import StudentNavigation from "@/components/student/StudentNavigation";
 import { supabase } from "@/lib/supabase";
 import { notFound } from "next/navigation";
 
@@ -128,7 +129,7 @@ export default async function CareerUpdateDetail({
 
   if (update) {
     return (
-      <main style={styles.page}>
+      <main style={styles.page}>\n        <StudentNavigation />
         <article style={styles.card}>
           <Link href="/career-updates" style={styles.back}>
             ← Back to Career Updates
