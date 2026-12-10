@@ -322,7 +322,7 @@ export default function MockTestExamPage() {
   const captchaWidgetRef = useRef<string | null>(null);
   const [timeTakenSeconds, setTimeTakenSeconds] = useState(0);
   const [reviewFilter, setReviewFilter] = useState<ReviewFilter>("all");
-  const [expandedReviewIds, setExpandedReviewIds] = useState<string[]>([]);
+  const [reviewIndex, setReviewIndex] = useState(0);
   const saveRequestsRef = useRef<Map<string, Promise<void>>>(new Map());
   const autoSubmitStartedRef = useRef(false);
 
@@ -713,7 +713,7 @@ export default function MockTestExamPage() {
     ".ea-review-header{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap}.ea-review-filters{display:flex;gap:7px;flex-wrap:wrap;margin:15px 0}.ea-review-filter{border:1px solid #d7e2eb;background:#f5f8fa;color:#38536b;padding:8px 12px;border-radius:30px;font-size:12px;font-weight:750;cursor:pointer}.ea-review-filter.is-active{background:#1557a6;color:#fff;border-color:#1557a6}.ea-review-list{display:grid;gap:10px;margin-top:15px}.ea-review-item{background:#fff;border:1px solid #dce6ef;border-radius:12px;overflow:hidden}.ea-review-item summary{cursor:pointer;list-style:none;display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:12px;padding:14px}.ea-review-item summary::-webkit-details-marker{display:none}.ea-review-index{width:34px;height:34px;border-radius:9px;background:#eff3f7;display:grid;place-items:center;font-weight:850;color:#294863}.ea-review-index.is-correct{background:#dff6eb;color:#13734b}.ea-review-index.is-incorrect{background:#ffebe8;color:#b33a32}.ea-review-index.is-unanswered{background:#ffe5e2;color:#b6312b}.ea-review-question{font-size:13px;line-height:1.5;font-weight:800;color:#1b3853}.ea-review-status{font-size:11px;font-weight:850;padding:6px 9px;border-radius:30px;white-space:nowrap}.ea-review-status.is-correct{background:#def5e8;color:#14744a}.ea-review-status.is-incorrect{background:#ffebe8;color:#ac3c35}.ea-review-status.is-unanswered{background:#ffe5e2;color:#b6312b}",
     ".ea-review-detail{border-top:1px solid #e9eef2;padding:16px 18px 18px}.ea-review-option{padding:9px 11px;border:1px solid #e1e8ee;border-radius:8px;font-size:12px;color:#4e657a;margin:7px 0}.ea-review-option.is-selected{border-color:#7ba8d2;background:#eff6fc;color:#193d5e}.ea-review-option.is-correct{border-color:#9ad7b9;background:#edfaf3;color:#176a45}.ea-review-explanation{margin-top:14px;padding:13px;background:#f4f8fb;border-radius:9px;color:#526a7e;font-size:12px;line-height:1.65}.ea-report-actions{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}",
     "@media(max-width:980px){.ea-exam-workspace{grid-template-columns:minmax(0,1fr) 300px}.ea-report-stats{grid-template-columns:repeat(2,1fr)}}",
-    "@media(max-width:760px){.ea-exam-sticky-inner{grid-template-columns:1fr auto;padding:10px 14px;gap:10px}.ea-exam-save-state{grid-column:1/-1;text-align:left;max-width:none}.ea-exam-workspace{grid-template-columns:1fr;padding:12px}.ea-exam-sidebar{position:static;order:2}.ea-exam-container{padding:14px}.ea-exam-card{padding:16px}.ea-exam-question-panel{min-height:0}.ea-exam-question-actions{gap:8px}.ea-exam-action-left,.ea-exam-action-right{width:100%}.ea-exam-action-left button,.ea-exam-action-right button{flex:1}.ea-report-wrap{padding:16px 12px}.ea-report-hero{grid-template-columns:1fr;padding:22px}.ea-report-scorebox{justify-self:start}.ea-report-grid{grid-template-columns:1fr}.ea-report-breakdown{grid-template-columns:1fr}.ea-exam-summary-grid{grid-template-columns:repeat(3,1fr)}}",
+    "@media(max-width:760px){.ea-review-single-heading{grid-template-columns:36px minmax(0,1fr)}.ea-review-single-heading .ea-review-status{grid-column:2}.ea-exam-sticky-inner{grid-template-columns:1fr auto;padding:10px 14px;gap:10px}.ea-exam-save-state{grid-column:1/-1;text-align:left;max-width:none}.ea-exam-workspace{grid-template-columns:1fr;padding:12px}.ea-exam-sidebar{position:static;order:2}.ea-exam-container{padding:14px}.ea-exam-card{padding:16px}.ea-exam-question-panel{min-height:0}.ea-exam-question-actions{gap:8px}.ea-exam-action-left,.ea-exam-action-right{width:100%}.ea-exam-action-left button,.ea-exam-action-right button{flex:1}.ea-report-wrap{padding:16px 12px}.ea-report-hero{grid-template-columns:1fr;padding:22px}.ea-report-scorebox{justify-self:start}.ea-report-grid{grid-template-columns:1fr}.ea-report-breakdown{grid-template-columns:1fr}.ea-exam-summary-grid{grid-template-columns:repeat(3,1fr)}}",
     "@media(max-width:440px){.ea-report-stats{grid-template-columns:repeat(2,1fr)}.ea-exam-summary-cell strong{font-size:20px}.ea-exam-summary-cell{padding:9px}.ea-exam-brandbar{padding:11px 14px}.ea-exam-brand{font-size:15px}.ea-exam-mode{font-size:9px}}",
   ].join("\n");
 
@@ -738,6 +738,8 @@ export default function MockTestExamPage() {
       if (reviewFilter === "unanswered") return item.selected_option === null;
       return true;
     });
+    const safeReviewIndex = Math.min(reviewIndex, Math.max(filteredReview.length - 1, 0));
+    const currentReviewItem = filteredReview[safeReviewIndex];
     const insight = accuracy >= 75 ? labels[language].strongAccuracy : incorrect > correct ? labels[language].improveAccuracy : unanswered > 0 ? labels[language].unansweredAdvice : labels[language].strongAccuracy;
 
     return (
@@ -827,14 +829,15 @@ export default function MockTestExamPage() {
                 ["incorrect", t.showIncorrect, incorrect],
                 ["unanswered", t.showUnanswered, unanswered],
               ] as Array<[ReviewFilter, string, number]>).map(([key, label, count]) => (
-                <button key={key} type="button" className={"ea-review-filter " + (reviewFilter === key ? "is-active" : "")} onClick={() => setReviewFilter(key)}>
+                <button key={key} type="button" className={"ea-review-filter " + (reviewFilter === key ? "is-active" : "")} onClick={() => { setReviewFilter(key); setReviewIndex(0); }}>
                   {label} ({count})
                 </button>
               ))}
             </div>
             {filteredReview.length === 0 ? <div className="ea-exam-muted">{t.noQuestions}</div> : (
-              <div className="ea-review-list">
-                {filteredReview.map((item) => {
+              <div className="ea-review-single">
+                {currentReviewItem && (() => {
+                  const item = currentReviewItem;
                   const index = review.findIndex((q) => q.question_id === item.question_id);
                   const isCorrect = item.is_correct;
                   const isAnswered = item.selected_option !== null;
@@ -851,12 +854,12 @@ export default function MockTestExamPage() {
                       ? item.options_ur || emptyOptions
                       : item.options;
                   return (
-                    <details key={item.question_id} className="ea-review-item" open={review.length <= 8}>
-                      <summary>
+                    <article className="ea-review-item" key={item.question_id}>
+                      <div className="ea-review-single-heading">
                         <span className={"ea-review-index " + statusClass}>{index + 1}</span>
                         <span className="ea-review-question">{questionText}</span>
                         <span className={"ea-review-status " + statusClass}>{statusLabel} · {Number(item.awarded_marks).toFixed(2)}</span>
-                      </summary>
+                      </div>
                       <div className="ea-review-detail">
                         {optionKeys.map((key) => (
                           <div key={key} className={"ea-review-option" + (item.selected_option === key ? " is-selected" : "") + (item.correct_option === key ? " is-correct" : "")}>
@@ -872,9 +875,16 @@ export default function MockTestExamPage() {
                         </div>
                         <div className="ea-review-explanation"><strong>{t.explanation}: </strong>{language === "hi" ? item.explanation_hi || t.noExplanation : language === "ur" ? item.explanation_ur || t.noExplanation : item.explanation || t.noExplanation}</div>
                       </div>
-                    </details>
+                    </article>
                   );
-                })}
+                })()}
+                {filteredReview.length > 0 && (
+                  <div className="ea-review-pagination">
+                    <button type="button" className="ea-exam-secondary" onClick={() => setReviewIndex((value) => Math.max(0, value - 1))} disabled={safeReviewIndex === 0}>{t.previous}</button>
+                    <span>{safeReviewIndex + 1} / {filteredReview.length}</span>
+                    <button type="button" className="ea-exam-primary" onClick={() => setReviewIndex((value) => Math.min(filteredReview.length - 1, value + 1))} disabled={safeReviewIndex >= filteredReview.length - 1}>{t.next}</button>
+                  </div>
+                )}
               </div>
             )}
           </section>
