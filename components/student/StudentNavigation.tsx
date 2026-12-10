@@ -6,13 +6,13 @@ import { usePathname, useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 
 const studentLinks = [
-  { label: 'Dashboard', href: '/student/dashboard' },
-  { label: 'Study Materials', href: '/study-materials' },
-  { label: 'Courses', href: '/courses' },
-  { label: 'Mock Tests', href: '/mock-tests' },
-  { label: 'Government Jobs & Updates', href: '/career-updates' },
-  { label: 'Blogs', href: '/blogs' },
-  { label: 'Current Affairs', href: '/current-affairs' },
+  { label: 'Dashboard', href: '/student/dashboard', portalHref: '/student/dashboard' },
+  { label: 'Study Materials', href: '/study-materials', portalHref: '/student/study-materials' },
+  { label: 'Courses', href: '/courses', portalHref: '/student/courses' },
+  { label: 'Mock Tests', href: '/mock-tests', portalHref: '/student/mock-tests' },
+  { label: 'Government Jobs & Updates', href: '/career-updates', portalHref: '/student/government-jobs' },
+  { label: 'Blogs', href: '/blogs', portalHref: '/student/blogs' },
+  { label: 'Current Affairs', href: '/current-affairs', portalHref: '/student/current-affairs' },
 ];
 
 export default function StudentNavigation() {
@@ -122,11 +122,15 @@ export default function StudentNavigation() {
       <div className="student-nav-row">
         <div className="student-header-container">
           <nav className="student-nav-links" aria-label="Student navigation">
-            {studentLinks.map((item) => (
-              <Link key={item.href} href={item.href} aria-current={pathname === item.href ? 'page' : undefined} className={pathname === item.href ? 'active' : ''}>
-                {item.label}
-              </Link>
-            ))}
+            {studentLinks.map((item) => {
+              const href = authState === 'authenticated' ? item.portalHref : item.href;
+              const isActive = pathname === href || (href !== '/student/dashboard' && pathname.startsWith(href + '/'));
+              return (
+                <Link key={item.label} href={href} aria-current={isActive ? 'page' : undefined} className={isActive ? 'active' : ''}>
+                  {item.label}
+                </Link>
+              );
+            })}
           </nav>
         </div>
       </div>
