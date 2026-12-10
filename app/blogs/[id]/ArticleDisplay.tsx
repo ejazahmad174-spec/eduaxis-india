@@ -1,6 +1,8 @@
 'use client';
 
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import StudentNavigation from '@/components/student/StudentNavigation';
 import type { ReactNode } from 'react';
 
 type Article = {
@@ -105,6 +107,8 @@ function renderInline(text: string, keyPrefix = 'inline'): ReactNode[] {
 }
 
 export default function ArticleDisplay({ article }: { article: Article }) {
+  const pathname = usePathname();
+  const isStudentPortal = pathname.startsWith('/student/');
   const direction = article.language === 'Urdu' ? 'rtl' : 'ltr';
   const formattedDate = new Date(article.published_at || article.created_at).toLocaleDateString('en-IN', {
     day: 'numeric', month: 'long', year: 'numeric',
@@ -112,9 +116,9 @@ export default function ArticleDisplay({ article }: { article: Article }) {
   const contentBlocks = parseArticleContent(article.content || '');
 
   return (
-    <main className="articlePage">
+    <main className="articlePage">\n      <StudentNavigation />
       <div className="articleContainer">
-        <Link href="/blogs" className="backLink">← Back to Blog</Link>
+        <Link href={isStudentPortal ? "/student/blogs" : "/blogs"} className="backLink">← Back to Blog</Link>
         <div className="articleMeta">
           {article.category && <span>{article.category}</span>}
           <span>{article.language}</span>
