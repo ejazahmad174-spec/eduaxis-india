@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
+import { usePathname } from 'next/navigation';
 import StudentNavigation from '@/components/student/StudentNavigation';
 
 type Course = {
@@ -27,6 +28,8 @@ type BoardMapping = {
 };
 
 export default function CoursesPage() {
+  const pathname = usePathname();
+  const isStudentPortal = pathname.startsWith("/student/");
   const [courses, setCourses] = useState<Course[]>([]);
   const [mappings, setMappings] = useState<BoardMapping[]>([]);
   const [loading, setLoading] = useState(true);
@@ -515,7 +518,7 @@ export default function CoursesPage() {
                         </div>
 
                         <Link
-                          href={`/courses/${course.id}`}
+                          href={(isStudentPortal ? `/student/courses/${course.id}` : `/courses/${course.id}`)}
                           className="courseButton"
                         >
                           View Course →
