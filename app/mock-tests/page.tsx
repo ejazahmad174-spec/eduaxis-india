@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import StudentNavigation from "@/components/student/StudentNavigation";
 import styles from "./mock-tests.module.css";
@@ -64,6 +64,9 @@ function loadRazorpayScript(): Promise<boolean> {
 }
 
 export default function StudentMockTestsPage() {
+  const pathname = usePathname();
+  const isStudentPortal = pathname.startsWith("/student/");
+  const studentMockTestsPath = isStudentPortal ? "/student/mock-tests" : "/mock-tests";
   const router = useRouter();
 
   const [tests, setTests] = useState<MockTest[]>([]);
@@ -183,7 +186,7 @@ export default function StudentMockTestsPage() {
 
     if (authError || !authData.user || authData.user.is_anonymous) {
       router.replace(
-        `/student/login?next=${encodeURIComponent("/mock-tests")}`
+        `/student/login?next=${encodeURIComponent(studentMockTestsPath)}`
       );
       return;
     }
@@ -386,7 +389,7 @@ export default function StudentMockTestsPage() {
     setMessage("");
     const { data: authData, error: authError } = await supabase.auth.getUser();
     if (authError || !authData.user || authData.user.is_anonymous) {
-      router.replace(`/student/login?next=${encodeURIComponent("/mock-tests")}`);
+      router.replace(`/student/login?next=${encodeURIComponent(studentMockTestsPath)}`);
       return;
     }
 
@@ -495,7 +498,7 @@ export default function StudentMockTestsPage() {
         </div>
 
         {isFree || isPurchased ? (
-          <a className={styles.testAction} href={"/mock-tests/" + test.id}>
+          <a className={styles.testAction} href={(isStudentPortal ? "/student/mock-tests/" : "/mock-tests/") + test.id}>
             {isPurchased ? "Continue Test" : "Start Free Test"} <span aria-hidden="true">→</span>
           </a>
         ) : selectedSeriesIsBundle ? (
