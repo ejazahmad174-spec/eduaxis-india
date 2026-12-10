@@ -10,7 +10,9 @@ const studentLinks = [
   { label: 'Study Materials', href: '/study-materials' },
   { label: 'Courses', href: '/courses' },
   { label: 'Mock Tests', href: '/mock-tests' },
-  { label: 'Government Jobs & Daily Updates', href: '/career-updates' },
+  { label: 'Government Jobs & Updates', href: '/career-updates' },
+  { label: 'Blogs', href: '/blogs' },
+  { label: 'Current Affairs', href: '/current-affairs' },
 ];
 
 export default function StudentNavigation() {
@@ -22,7 +24,6 @@ export default function StudentNavigation() {
 
   useEffect(() => {
     let active = true;
-
     type NavUser = {
       id: string;
       is_anonymous?: boolean;
@@ -87,51 +88,73 @@ export default function StudentNavigation() {
   }
 
   return (
-    <header className="student-shell-header">
-      <div className="student-shell-inner">
-        <div className="student-shell-brand">
-          <div>
+    <header className="student-site-header">
+      <div className="student-topbar">
+        <div className="student-header-container">
+          <span>Learn. Prepare. Progress. — Your learning journey starts here.</span>
+          <span>Learning opportunities across India · Bihar focus</span>
+        </div>
+      </div>
+      <div className="student-brand-row">
+        <div className="student-header-container">
+          <Link href="/student/dashboard" className="student-brand" aria-label="EduAxis India Student Dashboard">
+            <span className="student-brand-mark">E</span>
+            <span className="student-brand-copy">
+              <strong>EduAxis India</strong>
+              <small>LEARN. PREPARE. PROGRESS.</small>
+            </span>
+          </Link>
+          <div className="student-account-actions">
             {authState === 'authenticated' ? (
-              <Link href="/student/dashboard" className="student-shell-brand-name">EduAxis <span>India</span></Link>
+              <>
+                <span className="student-account-greeting">Hello, <strong>{shortName}</strong></span>
+                <Link href="/student/profile" className="student-profile-link">My Profile</Link>
+                <button type="button" className="student-logout" onClick={handleSignOut} disabled={signingOut}>
+                  {signingOut ? 'Signing out…' : 'Logout'}
+                </button>
+              </>
             ) : (
-              <a href="/" className="student-shell-brand-name">EduAxis <span>India</span></a>
+              <Link href="/student/login" className="student-logout">Student Login</Link>
             )}
-            <div className="student-shell-greeting">
-              {authState === 'authenticated' ? `Hello, ${shortName}` : authState === 'anonymous' ? 'Guest mode' : 'Welcome'}
-            </div>
           </div>
         </div>
-        <nav className="student-shell-links" aria-label="Student navigation">
-          {studentLinks.map((item) => (
-            <Link key={item.href} href={item.href} aria-current={pathname === item.href ? 'page' : undefined} className={pathname === item.href ? 'active' : ''}>{item.label}</Link>
-          ))}
-          {authState === 'authenticated' && (
-            <Link href="/student/profile" aria-current={pathname === '/student/profile' ? 'page' : undefined} className={pathname === '/student/profile' ? 'active' : ''}>My Profile</Link>
-          )}
-        </nav>
-        {authState === 'authenticated' ? (
-          <button type="button" className="student-shell-logout" onClick={handleSignOut} disabled={signingOut}>
-            {signingOut ? 'Signing out…' : 'Logout'}
-          </button>
-        ) : (
-          <Link href="/student/login" className="student-shell-login">Login</Link>
-        )}
+      </div>
+      <div className="student-nav-row">
+        <div className="student-header-container">
+          <nav className="student-nav-links" aria-label="Student navigation">
+            {studentLinks.map((item) => (
+              <Link key={item.href} href={item.href} aria-current={pathname === item.href ? 'page' : undefined} className={pathname === item.href ? 'active' : ''}>
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+        </div>
       </div>
       <style jsx>{`
-        .student-shell-header { background:#102b46; color:#fff; padding:12px 4%; box-shadow:0 3px 14px rgba(16,43,70,.12); }
-        .student-shell-inner { max-width:1240px; margin:auto; display:flex; align-items:center; justify-content:space-between; gap:18px; flex-wrap:wrap; }
-        .student-shell-brand { display:flex; align-items:center; gap:10px; min-width:190px; }
-        .student-shell-logo { width:42px; height:42px; display:grid; place-items:center; border-radius:11px; background:#129b98; color:#fff; font-size:23px; font-weight:850; text-decoration:none; }
-        .student-shell-brand-name { color:#fff; font-size:19px; font-weight:850; text-decoration:none; }
-        .student-shell-brand-name span { color:#55d2c6; }
-        .student-shell-greeting { color:#c8d8e4; font-size:12px; margin-top:2px; }
-        .student-shell-links { display:flex; align-items:center; justify-content:center; gap:12px; flex-wrap:wrap; }
-        .student-shell-links a { color:#e8f1f6; text-decoration:none; font-size:13px; font-weight:650; padding:10px 12px; border-radius:7px; white-space:nowrap; }
-        .student-shell-links a:hover,.student-shell-links a.active { background:rgba(255,255,255,.14); color:#fff; }
-        
-        .student-shell-logout,.student-shell-login { border:1px solid rgba(255,255,255,.55); background:#fff; color:#102b46; border-radius:8px; padding:9px 13px; font-size:13px; font-weight:750; cursor:pointer; text-decoration:none; white-space:nowrap; }
-        .student-shell-logout:disabled { opacity:.65; cursor:wait; }
-        @media(max-width:760px) { .student-shell-inner { align-items:flex-start; } .student-shell-links { order:3; width:100%; justify-content:flex-start; } .student-shell-links a { padding:8px; } .student-shell-logout,.student-shell-login { margin-left:auto; } }
+        .student-site-header{background:#fff;color:#102b46;box-shadow:0 3px 14px rgba(16,43,70,.06);position:relative;z-index:20}
+        .student-header-container{width:min(1240px,calc(100% - 40px));margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:20px}
+        .student-topbar{background:#102b46;color:#e7f0f5;font-size:12px}
+        .student-topbar .student-header-container{min-height:38px}
+        .student-brand-row .student-header-container{min-height:102px;border-bottom:1px solid #e7ecef}
+        .student-brand{display:inline-flex;align-items:center;gap:15px;text-decoration:none;color:#102b46}
+        .student-brand-mark{width:64px;height:64px;display:grid;place-items:center;border-radius:17px;background:linear-gradient(145deg,#0c5264,#159b91);color:#fff;font-size:38px;font-weight:850;box-shadow:0 7px 18px rgba(10,105,112,.15)}
+        .student-brand-copy{display:flex;flex-direction:column;gap:4px}
+        .student-brand-copy strong{font-size:29px;line-height:1.1;font-weight:850;letter-spacing:-.7px}
+        .student-brand-copy small{font-size:10px;letter-spacing:2px;color:#7d8b97;font-weight:750}
+        .student-account-actions{display:flex;align-items:center;gap:16px}
+        .student-account-greeting{color:#526779;font-size:13px}
+        .student-account-greeting strong{color:#087f7b}
+        .student-profile-link{color:#087f7b;font-size:13px;font-weight:750;text-decoration:none}
+        .student-logout{border:1px solid #d6e0e5;background:#fff;color:#102b46;border-radius:9px;padding:12px 18px;font-size:13px;font-weight:800;text-decoration:none;cursor:pointer;white-space:nowrap}
+        .student-logout:hover{border-color:#159b91;color:#087f7b}
+        .student-logout:disabled{opacity:.65;cursor:wait}
+        .student-nav-row .student-header-container{min-height:62px;justify-content:flex-start}
+        .student-nav-links{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+        .student-nav-links a{padding:11px 13px;border-radius:9px;color:#526477;text-decoration:none;font-size:14px;font-weight:750;white-space:nowrap;transition:background-color .16s,color .16s}
+        .student-nav-links a:hover{background:#e8f7f5;color:#087f7b}
+        .student-nav-links a.active{background:transparent;color:#526477}
+        @media(max-width:900px){.student-brand-row .student-header-container{min-height:88px}.student-brand-mark{width:54px;height:54px;font-size:31px}.student-brand-copy strong{font-size:24px}.student-nav-row .student-header-container{padding:8px 0}.student-nav-links{gap:3px}.student-nav-links a{font-size:12px;padding:9px 10px}}
+        @media(max-width:640px){.student-header-container{width:calc(100% - 28px)}.student-topbar .student-header-container{min-height:34px;font-size:10px}.student-topbar .student-header-container span:last-child{display:none}.student-brand-row .student-header-container{min-height:78px;gap:10px}.student-brand{gap:9px}.student-brand-mark{width:44px;height:44px;border-radius:12px;font-size:26px}.student-brand-copy strong{font-size:19px}.student-brand-copy small{font-size:8px;letter-spacing:1.2px}.student-account-actions{gap:8px}.student-account-greeting{display:none}.student-profile-link{font-size:11px}.student-logout{padding:9px 10px;font-size:11px}.student-nav-row .student-header-container{width:100%;padding:7px 14px;overflow-x:auto}.student-nav-links{flex-wrap:nowrap;width:max-content}.student-nav-links a{font-size:12px;padding:9px 11px}}
       `}</style>
     </header>
   );
