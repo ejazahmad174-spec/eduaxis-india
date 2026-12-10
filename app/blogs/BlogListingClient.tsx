@@ -2,6 +2,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import StudentNavigation from '@/components/student/StudentNavigation';
 
@@ -60,7 +61,7 @@ function ArticleCard({
       dir={rtl ? 'rtl' : 'ltr'}
     >
       <Link
-        href={`/blogs/${article.slug}`}
+        href={`${blogPath}/${article.slug}`}
         className="blogImageLink"
         aria-label={`Read ${article.title}`}
       >
@@ -83,7 +84,7 @@ function ArticleCard({
         </div>
 
         <h3>
-          <Link href={`/blogs/${article.slug}`}>
+          <Link href={`${blogPath}/${article.slug}`}>
             {article.title}
           </Link>
         </h3>
@@ -95,7 +96,7 @@ function ArticleCard({
         <div className="blogCardFooter">
           <small>{date}</small>
 
-          <Link className="readMore" href={`/blogs/${article.slug}`}>
+          <Link className="readMore" href={`${blogPath}/${article.slug}`}>
             {rtl
               ? 'مکمل مضمون ←'
               : article.language === 'Hindi'
@@ -109,6 +110,9 @@ function ArticleCard({
 }
 
 export default function BlogsPage({ initialArticles }: { initialArticles: Article[] }) {
+  const pathname = usePathname();
+  const isStudentPortal = pathname.startsWith('/student/');
+  const blogPath = isStudentPortal ? '/student/blogs' : '/blogs';
   const [language, setLanguage] = useState<Language>('English');
   const [search, setSearch] = useState('');
   const articles = initialArticles;
@@ -335,9 +339,9 @@ export default function BlogsPage({ initialArticles }: { initialArticles: Articl
 
           <div className="blogFooterLinks">
             <Link href="/">Home</Link>
-            <Link href="/study-materials">Study Materials</Link>
-            <Link href="/government-jobs">Government Jobs</Link>
-            <Link href="/mock-tests">Mock Tests</Link>
+            <Link href={isStudentPortal ? "/student/study-materials" : "/study-materials"}>Study Materials</Link>
+            <Link href={isStudentPortal ? "/student/government-jobs" : "/career-updates"}>Government Jobs</Link>
+            <Link href={isStudentPortal ? "/student/mock-tests" : "/mock-tests"}>Mock Tests</Link>
           </div>
 
           <small>
