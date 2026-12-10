@@ -3,7 +3,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import StudentNavigation from '@/components/student/StudentNavigation';
 
@@ -55,6 +55,8 @@ type Material = {
 };
 
 export default function StudyMaterialsPage() {
+  const pathname = usePathname();
+  const studyMaterialsPath = pathname.startsWith("/student/") ? "/student/study-materials" : "/study-materials";
   const router = useRouter();
 
   const [freeMaterials, setFreeMaterials] = useState<Material[]>([]);
@@ -180,7 +182,7 @@ export default function StudyMaterialsPage() {
     setMessage('');
     const { data: authData, error: authError } = await client.auth.getUser();
     if (authError || !authData.user || authData.user.is_anonymous) {
-      router.replace(`/student/login?next=${encodeURIComponent('/study-materials')}`);
+      router.replace(`/student/login?next=${encodeURIComponent(studyMaterialsPath)}`);
       return;
     }
 
@@ -276,7 +278,7 @@ export default function StudyMaterialsPage() {
     setMessage('');
     const { data: authData, error: authError } = await client.auth.getUser();
     if (authError || !authData.user || authData.user.is_anonymous) {
-      router.replace(`/student/login?next=${encodeURIComponent('/study-materials')}`);
+      router.replace(`/student/login?next=${encodeURIComponent(studyMaterialsPath)}`);
       return;
     }
 
