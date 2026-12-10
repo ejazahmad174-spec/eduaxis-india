@@ -43,6 +43,8 @@ function ArticleCard({
   article: Article;
   featured?: boolean;
 }) {
+  const pathname = usePathname();
+  const blogPath = pathname.startsWith('/student/') ? '/student/blogs' : '/blogs';
   const rtl = article.language === 'Urdu';
 
   const date = new Date(
