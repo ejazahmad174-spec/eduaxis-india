@@ -129,7 +129,8 @@ export default async function CareerUpdateDetail({
 
   if (update) {
     return (
-      <main style={styles.page}>\n        <StudentNavigation />\n        <StudentNavigation />
+      <main style={styles.page}>
+        <StudentNavigation />
         <article style={styles.card}>
           <Link href="/career-updates" style={styles.back}>
             ← Back to Career Updates
@@ -255,7 +256,8 @@ export default async function CareerUpdateDetail({
   if (!job) notFound();
 
   return (
-    <main style={styles.page}>\n        <StudentNavigation />
+    <main style={styles.page}>
+        <StudentNavigation />
       <article style={styles.card}>
         <Link href="/career-updates" style={styles.back}>
           ← Back to Government Jobs
