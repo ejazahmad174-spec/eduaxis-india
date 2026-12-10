@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, usePathname } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import StudentNavigation from "@/components/student/StudentNavigation";
 
@@ -294,6 +294,8 @@ function formatPercent(value: number) {
 }
 
 export default function MockTestExamPage() {
+  const pathname = usePathname();
+  const isStudentPortal = pathname.startsWith("/student/");
   const params = useParams();
   const testId = String(params.id);
   const [language, setLanguage] = useState<Language>("en");
@@ -898,8 +900,8 @@ export default function MockTestExamPage() {
           </section>
 
           <div className="ea-report-actions">
-            <a className="ea-exam-primary" href="/mock-tests" style={{ textDecoration: "none", display: "inline-flex", alignItems: "center" }}>{t.return}</a>
-            <a className="ea-exam-secondary" href={"/mock-tests/" + testId} style={{ textDecoration: "none", display: "inline-flex", alignItems: "center" }}>{t.retake}</a>
+            <a className="ea-exam-primary" href={isStudentPortal ? "/student/mock-tests" : "/mock-tests"} style={{ textDecoration: "none", display: "inline-flex", alignItems: "center" }}>{t.return}</a>
+            <a className="ea-exam-secondary" href={(isStudentPortal ? "/student/mock-tests/" : "/mock-tests/") + testId} style={{ textDecoration: "none", display: "inline-flex", alignItems: "center" }}>{t.retake}</a>
           </div>
         </div>
       </main>
@@ -912,7 +914,7 @@ export default function MockTestExamPage() {
         <style>{style}</style>
         <StudentNavigation />
         <div className="ea-exam-container">
-          <a className="ea-exam-back" href="/mock-tests">← {t.back}</a>
+          <a className="ea-exam-back" href={isStudentPortal ? "/student/mock-tests" : "/mock-tests"}>← {t.back}</a>
           <section className="ea-exam-card ea-exam-instructions">
             {switchLanguage()}
             <div className="ea-exam-kicker" style={{ marginTop: 24 }}>{t.examMode}</div>
