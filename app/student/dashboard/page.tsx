@@ -333,7 +333,7 @@ export default function StudentDashboardPage() {
             <div className="dashboard-eyebrow">YOUR LEARNING SPACE</div>
             <h1>Welcome back, {firstName}!</h1>
             <p>Continue your learning journey with your courses, practice tests and study resources.</p>
-            <Link className="dashboard-primary-link" href="/courses">Explore learning opportunities <span aria-hidden="true">→</span></Link>
+            <Link className="dashboard-primary-link" href="/student/courses">Explore learning opportunities <span aria-hidden="true">→</span></Link>
           </div>
           <div className="dashboard-welcome-side">
             <div className="dashboard-avatar" aria-hidden="true">{firstName.charAt(0).toUpperCase()}</div>
@@ -356,12 +356,12 @@ export default function StudentDashboardPage() {
           <article className="dashboard-stat-card">
             <span className="dashboard-stat-icon">▣</span>
             <div><strong>{courses.length}</strong><span>Active Courses</span></div>
-            <Link href="/courses" aria-label="Explore courses">View courses</Link>
+            <Link href="/student/courses" aria-label="Explore courses">View courses</Link>
           </article>
           <article className="dashboard-stat-card">
             <span className="dashboard-stat-icon">✓</span>
             <div><strong>{completedTestCount}</strong><span>Tests Completed</span></div>
-            <Link href="/mock-tests" aria-label="View mock tests">Practice more</Link>
+            <Link href="/student/mock-tests" aria-label="View mock tests">Practice more</Link>
           </article>
           <article className="dashboard-stat-card">
             <span className="dashboard-stat-icon">%</span>
@@ -371,7 +371,7 @@ export default function StudentDashboardPage() {
           <article className="dashboard-stat-card">
             <span className="dashboard-stat-icon">✎</span>
             <div><strong>{availableTestCount}</strong><span>Available Mock Tests</span></div>
-            <Link href="/mock-tests">Browse tests</Link>
+            <Link href="/student/mock-tests">Browse tests</Link>
           </article>
         </section>
 
@@ -428,13 +428,13 @@ export default function StudentDashboardPage() {
           <section className="dashboard-panel">
             <div className="dashboard-panel-heading">
               <div><span className="dashboard-kicker">KEEP LEARNING</span><h2>My Courses</h2></div>
-              <Link href="/courses">Explore courses →</Link>
+              <Link href="/student/courses">Explore courses →</Link>
             </div>
             {courses.length === 0 ? (
               <div className="dashboard-empty">
                 <strong>No active course enrolments yet</strong>
                 <p>Browse available courses and enrol in a course to see it here.</p>
-                <Link href="/courses">Find a course</Link>
+                <Link href="/student/courses">Find a course</Link>
               </div>
             ) : (
               <div className="dashboard-course-list">
@@ -451,7 +451,7 @@ export default function StudentDashboardPage() {
                         <span>{[course.subject, course.class_level ? 'Class ' + course.class_level : null].filter(Boolean).join(' · ') || (course.course_type || 'Learning course')}</span>
                         <small>Enrolled {formatDate(enrolment.enrolled_at)}</small>
                       </div>
-                      <Link href={'/courses/' + course.id} aria-label={'Open ' + course.title}>Open course →</Link>
+                      <Link href={'/student/courses/' + course.id} aria-label={'Open ' + course.title}>Open course →</Link>
                     </article>
                   );
                 })}
@@ -462,7 +462,7 @@ export default function StudentDashboardPage() {
           <section className="dashboard-panel">
             <div className="dashboard-panel-heading">
               <div><span className="dashboard-kicker">PRACTISE & IMPROVE</span><h2>Available Mock Tests</h2></div>
-              <Link href="/mock-tests">View all →</Link>
+              <Link href="/student/mock-tests">View all →</Link>
             </div>
             {availableTests.length === 0 ? (
               <div className="dashboard-empty">
@@ -487,13 +487,13 @@ export default function StudentDashboardPage() {
           <section className="dashboard-panel">
             <div className="dashboard-panel-heading">
               <div><span className="dashboard-kicker">YOUR PERFORMANCE</span><h2>Recent Test Results</h2></div>
-              <Link href="/mock-tests">Practise again →</Link>
+              <Link href="/student/mock-tests">Practise again →</Link>
             </div>
             {recentAttempts.length === 0 ? (
               <div className="dashboard-empty">
                 <strong>Your test results will appear here</strong>
                 <p>Complete a mock test to start tracking your recent performance.</p>
-                <Link href="/mock-tests">Start a mock test</Link>
+                <Link href="/student/mock-tests">Start a mock test</Link>
               </div>
             ) : (
               <div className="dashboard-list">
@@ -519,7 +519,7 @@ export default function StudentDashboardPage() {
           <section className="dashboard-panel">
             <div className="dashboard-panel-heading">
               <div><span className="dashboard-kicker">LEARNING RESOURCES</span><h2>Recently Added Study Materials</h2></div>
-              <Link href="/study-materials">Browse materials →</Link>
+              <Link href="/student/study-materials">Browse materials →</Link>
             </div>
             {materials.length === 0 ? (
               <div className="dashboard-empty">
@@ -545,7 +545,7 @@ export default function StudentDashboardPage() {
           <section className="dashboard-panel dashboard-updates-panel">
             <div className="dashboard-panel-heading">
               <div><span className="dashboard-kicker">STAY INFORMED</span><h2>Latest Career Updates</h2></div>
-              <Link href="/career-updates">All updates →</Link>
+              <Link href="/student/government-jobs">All updates →</Link>
             </div>
             {updates.length === 0 ? (
               <div className="dashboard-empty">
