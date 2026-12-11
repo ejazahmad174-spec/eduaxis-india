@@ -1395,16 +1395,34 @@
   height: 29px;
   display: grid;
   place-items: center;
-  border: 1px solid #dce8ec;
+  border: 0;
   border-radius: 50%;
-  background: #fff;
-  color: var(--ea-navy);
-  font-size: 14px;
-  font-weight: 800;
+  color: #fff;
   text-decoration: none;
-  transition: transform .18s ease, border-color .18s ease;
+  box-shadow: 0 2px 6px #102b4620;
+  transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
 }
-.ea-header-social a:hover { transform: translateY(-2px); border-color: var(--ea-teal); }
+.ea-header-social a svg {
+  display: block;
+  width: 15px;
+  height: 15px;
+  fill: currentColor;
+}
+.ea-header-social .ea-header-social-whatsapp { background: #25D366; }
+.ea-header-social .ea-header-social-facebook { background: #1877F2; }
+.ea-header-social .ea-header-social-telegram { background: #229ED9; }
+.ea-header-social .ea-header-social-instagram {
+  background: radial-gradient(circle at 30% 107%, #fdf497 0%, #fdf497 5%, #fd5949 45%, #d6249f 60%, #285AEB 90%);
+}
+.ea-header-social a:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 10px #102b4630;
+  filter: brightness(1.06);
+}
+.ea-header-social a:focus-visible {
+  outline: 2px solid var(--ea-navy);
+  outline-offset: 3px;
+}
 .ea-social-section { background: #f4f8fa; }
 .ea-social-grid {
   display: grid;
