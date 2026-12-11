@@ -1,18 +1,51 @@
 .page {
   min-height: 100vh;
-  padding: 42px 20px 72px;
+  padding: 0 0 72px;
   background: #f4f8fa;
   color: #172b3d;
 }
 .page * { box-sizing: border-box; }
-.container { width: min(1120px, 100%); margin: 0 auto; }
-.back {
-  color: #129b98;
-  font-size: 13px;
-  font-weight: 800;
-  text-decoration: none;
+.container { width: min(1240px, calc(100% - 40px)); margin: 0 auto; }
+.hero {
+  padding: 54px 24px 46px;
+  color: #fff;
+  background: linear-gradient(115deg, #102b46 0%, #075b68 58%, #087f70 100%);
 }
+.heroInner { width: min(1240px, 100%); margin: 0 auto; }
 .header { margin: 28px 0; }
+.hero .kicker { color: #9de8dc; }
+.hero h1 {
+  margin: 12px 0 14px;
+  color: #fff;
+  font: 800 clamp(36px, 5vw, 54px)/1.1 Manrope, "Segoe UI", sans-serif;
+  letter-spacing: -1.5px;
+}
+.hero h1 span { color: #32d3c7; }
+.hero p {
+  max-width: 780px;
+  margin: 0;
+  color: #e2f1f2;
+  font-size: 16px;
+  line-height: 1.75;
+}
+.heroFeatures {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 0;
+  margin-top: 26px;
+}
+.heroFeatures span {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 18px;
+  border-right: 1px solid #ffffff45;
+  color: #f0ffff;
+  font-size: 13px;
+  font-weight: 700;
+}
+.heroFeatures span:first-child { padding-left: 0; }
+.heroFeatures span:last-child { border-right: 0; }
 .kicker {
   color: #129b98;
   font-size: 11px;
@@ -209,10 +242,13 @@
 .empty strong { display: block; margin-bottom: 6px; color: #102b46; font-size: 16px; }
 .error { border-color: #fecaca; background: #fef2f2; color: #b91c1c; }
 @media (max-width: 900px) {
+  .hero { padding: 42px 20px; }
+  .heroFeatures span { padding: 0 12px; font-size: 12px; }
+
   .categoryGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 640px) {
-  .page { padding: 28px 14px 50px; }
+  .page { padding: 0 0 50px; }
   .categoryGrid { gap: 9px; }
   .category { min-height: 160px; padding: 13px; }
   .category h2 { font-size: 13px; }
@@ -223,3 +259,19 @@
   .article h3 { font-size: 16px; }
   .articleFooter { align-items: flex-start; flex-direction: column; }
 }
+
+@media (max-width: 560px) {
+  .hero { padding: 38px 18px; }
+  .heroFeatures { gap: 12px 0; }
+  .heroFeatures span { width: 50%; padding: 0 8px; border-right: 0; }
+  .heroFeatures span:nth-child(odd) { padding-left: 0; }
+}
+
+.filterBar{display:grid;grid-template-columns:minmax(0,1fr) 220px 260px;gap:14px;margin:28px 0 24px;padding:15px;border:1px solid #e0e9ed;border-radius:15px;background:#fff;box-shadow:0 7px 22px #102b4608}
+.filterBar .search,.dateFilter,.categoryFilter{width:100%;min-width:0;min-height:50px;padding:0 16px;border:1px solid #d7e3e8;border-radius:10px;outline:none;background:#fff;color:#172b3d;font:inherit;font-size:14px}
+.filterBar .search:focus,.dateFilter:focus,.categoryFilter:focus{border-color:#129b98;box-shadow:0 0 0 3px #129b9818}
+.resultHeading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:8px 0 16px}
+.resultHeading h2{margin:0;color:#102b46;font:800 23px/1.3 Manrope,"Segoe UI",sans-serif}
+.resultHeading p{margin:0;color:#708292;font-size:12px}
+@media(max-width:760px){.filterBar{grid-template-columns:1fr 1fr}.filterBar .search{grid-column:1/-1}}
+@media(max-width:480px){.filterBar{grid-template-columns:1fr;padding:12px}.filterBar .search{grid-column:auto}.resultHeading{align-items:flex-start;flex-direction:column}}
