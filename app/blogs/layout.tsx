@@ -1,16 +1,14 @@
-import type { Metadata } from "next";
+import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: "Education, Exam Preparation & Career Guidance Blogs",
-  description:
-    "Read practical education articles, Bihar exam preparation guidance, financial literacy lessons and career advice for students and teachers.",
-  alternates: { canonical: "/blogs" },
+  title: 'Educational Blogs, Ideas & Learning Resources',
+  description: 'Explore educational articles, student guidance, motivation and practical knowledge in English, Hindi and Urdu on EduAxis India.',
+  alternates: { canonical: 'https://eduaxisindia.com/blogs' },
   openGraph: {
-    title: "Education, Exam Preparation & Career Guidance Blogs | EduAxis India",
-    description:
-      "Explore useful learning articles, exam guidance, financial literacy and career advice.",
-    url: "https://eduaxisindia.com/blogs",
-    type: "website",
+    type: 'website',
+    url: 'https://eduaxisindia.com/blogs',
+    title: 'Educational Blogs, Ideas & Learning Resources | EduAxis India',
+    description: 'Explore educational articles, student guidance, motivation and practical knowledge in English, Hindi and Urdu.',
   },
 };
 
