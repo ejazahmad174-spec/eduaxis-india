@@ -4,7 +4,9 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
+import PublicSiteHeader from '@/components/PublicSiteHeader';
 import StudentNavigation from '@/components/student/StudentNavigation';
+import PublicSectionHero from '@/components/PublicSectionHero';
 
 type Course = {
   id: string;
@@ -34,6 +36,8 @@ export default function CoursesPage() {
   const [selectedClass, setSelectedClass] = useState('all');
   const [selectedSubject, setSelectedSubject] = useState('all');
   const [selectedBoard, setSelectedBoard] = useState('all');
+  const [studentAuthChecked, setStudentAuthChecked] = useState(false);
+  const [isStudentAuthenticated, setIsStudentAuthenticated] = useState(false);
 
   useEffect(() => {
     loadCourses();
@@ -42,10 +46,15 @@ export default function CoursesPage() {
   async function loadCourses() {
     if (!supabase) {
       setLoading(false);
+      setStudentAuthChecked(true);
       return;
     }
 
     setLoading(true);
+    const { data: authData, error: authError } = await supabase.auth.getUser();
+    const user = authError ? null : authData.user;
+    setIsStudentAuthenticated(Boolean(user && !user.is_anonymous));
+    setStudentAuthChecked(true);
 
     const { data, error } = await supabase
       .from('courses')
@@ -130,8 +139,10 @@ export default function CoursesPage() {
           min-height: 100vh;
           background: #f5f8fa;
           color: #172b3d;
-          font-family: Arial, sans-serif;
+          font-family: 'DM Sans', sans-serif;
         }
+
+        .coursePage h1, .coursePage h2, .coursePage h3 { font-family: Manrope, 'DM Sans', sans-serif; }
 
         .courseHeader {
           background: #102b46;
@@ -381,16 +392,15 @@ export default function CoursesPage() {
         }
       `}</style>
 
-      <StudentNavigation />
+      {studentAuthChecked ? (isStudentAuthenticated ? <StudentNavigation /> : <PublicSiteHeader />) : null}
 
 
-      <section className="courseHero">
-        <h1>Explore Our Courses</h1>
-        <p>
-          Learn at your own pace with structured courses, expert learning
-          resources and practice materials from EduAxis India.
-        </p>
-      </section>
+      <PublicSectionHero
+        variant="courses"
+        eyebrow="EDUAXIS INDIA · ONLINE COURSES"
+        title="Explore Our Courses"
+        description="Learn at your own pace with structured courses, expert learning resources and guided preparation for various exams and academic levels."
+      />
 
       <section className="courseContainer">
         <div className="courseFilters">
