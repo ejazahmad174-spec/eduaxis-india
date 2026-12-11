@@ -4,6 +4,9 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import styles from "./current-affairs.module.css";
+import PublicSiteHeader from '@/components/PublicSiteHeader';
+import StudentNavigation from '@/components/student/StudentNavigation';
+import PublicSectionHero from '@/components/PublicSectionHero';
 
 type CurrentAffairsItem = {
   id: string;
@@ -59,8 +62,11 @@ export default function CurrentAffairsPage() {
   const [items, setItems] = useState<CurrentAffairsItem[]>([]);
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [search, setSearch] = useState("");
+  const [selectedDate, setSelectedDate] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [studentAuthChecked, setStudentAuthChecked] = useState(false);
+  const [isStudentAuthenticated, setIsStudentAuthenticated] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -69,8 +75,15 @@ export default function CurrentAffairsPage() {
       if (!supabase) {
         setError("Current Affairs is temporarily unavailable. Please try again later.");
         setLoading(false);
+        setStudentAuthChecked(true);
         return;
       }
+
+      const { data: authData, error: authError } = await supabase.auth.getUser();
+      if (!active) return;
+      const user = authError ? null : authData.user;
+      setIsStudentAuthenticated(Boolean(user && !user.is_anonymous));
+      setStudentAuthChecked(true);
 
       const { data, error: queryError } = await supabase
         .from("current_affairs_items")
@@ -120,6 +133,8 @@ export default function CurrentAffairsPage() {
 
     return items.filter((item) => {
       if (!categoryMatches(item.category, selectedCategory)) return false;
+      const itemDate = (item.original_published_at || item.approved_at || "").slice(0, 10);
+      if (selectedDate && itemDate !== selectedDate) return false;
       if (!term) return true;
 
       return [item.title, item.summary, item.content, item.source_name]
@@ -132,17 +147,42 @@ export default function CurrentAffairsPage() {
 
   return (
     <main className={styles.page}>
+      {studentAuthChecked ? (isStudentAuthenticated ? <StudentNavigation /> : <PublicSiteHeader />) : null}
+      <PublicSectionHero
+        variant="current-affairs"
+        eyebrow="EDUAXIS INDIA · DAILY UPDATES"
+        title="Daily"
+        accent="Current Affairs"
+        description="Stay updated with the latest national, international and Bihar current affairs, news analysis, editorials, topic-wise updates, quizzes and exam-oriented current affairs."
+        features={["Daily Updates", "News Analysis", "Topic-wise", "Exam-wise", "Monthly Compilation"]}
+      />
       <div className={styles.container}>
-        <Link href="/" className={styles.back}>← Back to EduAxis India</Link>
-
-        <header className={styles.header}>
-          <div className={styles.kicker}>EduAxis India · Daily Knowledge Update</div>
-          <h1>Daily Current Affairs</h1>
-          <p>
-            Read verified national and international developments, education and examination
-            updates, and important news from Bihar. Every update links back to its source.
-          </p>
-        </header>
+        <section className={styles.filterBar} aria-label="Filter current affairs">
+          <input
+            className={styles.search}
+            type="search"
+            placeholder="Search current affairs by topic, date or keyword..."
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            aria-label="Search current affairs"
+          />
+          <input
+            className={styles.dateFilter}
+            type="date"
+            value={selectedDate}
+            onChange={(event) => setSelectedDate(event.target.value)}
+            aria-label="Select date"
+          />
+          <select
+            className={styles.categoryFilter}
+            value={selectedCategory}
+            onChange={(event) => setSelectedCategory(event.target.value)}
+            aria-label="Filter by category"
+          >
+            <option value="all">All Categories</option>
+            {categories.map((category) => <option key={category.id} value={category.id}>{category.title}</option>)}
+          </select>
+        </section>
 
         <section className={styles.categoryGrid} aria-label="Current affairs categories">
           {categories.map((category) => (
@@ -159,21 +199,10 @@ export default function CurrentAffairsPage() {
             </button>
           ))}
         </section>
-
-        <section className={styles.toolbar}>
-          <div>
-            <h2>{selectedCategory === "all" ? "Daily updates" : displayCategory(selectedCategory)}</h2>
-            <p>{filteredItems.length} verified updates available</p>
-          </div>
-          <input
-            className={styles.search}
-            type="search"
-            placeholder="Search current affairs..."
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            aria-label="Search current affairs"
-          />
-        </section>
+        <div className={styles.resultHeading}>
+          <h2>{selectedCategory === "all" ? "Daily updates" : displayCategory(selectedCategory)}</h2>
+          <p>{filteredItems.length} verified updates available</p>
+        </div>
 
         {loading && <div className={styles.state}>Loading the latest published updates...</div>}
         {error && <div className={styles.error}>{error}</div>}
