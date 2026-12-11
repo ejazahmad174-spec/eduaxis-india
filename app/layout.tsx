@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import GoogleAnalytics from '../components/GoogleAnalytics';
 import './globals.css';
+import './public-site-header.css';
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://eduaxisindia.com'),
