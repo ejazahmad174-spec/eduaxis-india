@@ -1,6 +1,7 @@
 
 "use client";
 import './home.css';
+import PublicSiteHeader from '@/components/PublicSiteHeader';
 import { useEffect, useState } from "react";
 import { supabase } from '@/lib/supabase';
 const examCategories = [
@@ -67,6 +68,30 @@ const mockTests = [
     authority: "Bihar School Examination Board, Patna",
     logo: "https://img.collegedunia.com/public/college_data/images/logos/BSEB_LOGO.png",
   },
+  {
+    name: "Class X",
+    detail: "Bihar Board Class X examination",
+    authority: "Bihar School Examination Board, Patna",
+    logo: "https://img.collegedunia.com/public/college_data/images/logos/BSEB_LOGO.png",
+  },
+  {
+    name: "Commerce – Class XII",
+    detail: "Bihar Board Class XII Commerce stream",
+    authority: "Bihar School Examination Board, Patna",
+    logo: "https://img.collegedunia.com/public/college_data/images/logos/BSEB_LOGO.png",
+  },
+  {
+    name: "Science – Class XII",
+    detail: "Bihar Board Class XII Science stream",
+    authority: "Bihar School Examination Board, Patna",
+    logo: "https://img.collegedunia.com/public/college_data/images/logos/BSEB_LOGO.png",
+  },
+  {
+    name: "Arts – Class XII",
+    detail: "Bihar Board Class XII Arts stream",
+    authority: "Bihar School Examination Board, Patna",
+    logo: "https://img.collegedunia.com/public/college_data/images/logos/BSEB_LOGO.png",
+  },
 ];
 
 const services = [
@@ -108,10 +133,8 @@ const jobCategories = [
 ];
 
 export default function Home() {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [feedbackStatus, setFeedbackStatus] = useState("");
   const [feedbackSubmitting, setFeedbackSubmitting] = useState(false);
-  const [studentName, setStudentName] = useState('');
   const [currentAffairsSummary, setCurrentAffairsSummary] = useState({
     national: 0,
     international: 0,
@@ -120,21 +143,6 @@ export default function Home() {
     total: 0,
     updatedAt: "",
   });
-
-  useEffect(() => {
-    let active = true;
-    async function checkStudentSession() {
-      if (!supabase) return;
-      const { data: authData } = await supabase.auth.getUser();
-      if (!authData.user || authData.user.is_anonymous || !active) return;
-      const { data } = await supabase.from('profiles').select('full_name').eq('id', authData.user.id).maybeSingle();
-      if (!active) return;
-      const name = data?.full_name || authData.user.user_metadata?.full_name || authData.user.email?.split('@')[0] || 'Student';
-      setStudentName(String(name).trim().split(/\s+/)[0] || 'Student');
-    }
-    checkStudentSession();
-    return () => { active = false; };
-  }, []);
 
   useEffect(() => {
     let active = true;
@@ -190,51 +198,7 @@ export default function Home() {
   return (
     <main className="ea-home">
    
-      <div className="ea-top">
-        <div className="ea-wrap ea-top-inner">
-          <span>Learn. Prepare. Progress. — Your learning journey starts here.</span>
-          <span>Learning opportunities across India · Bihar focus</span>
-        </div>
-      </div>
-
-      <header className="ea-nav">
-        <div className="ea-wrap ea-nav-inner">
-          <a href="/" className="ea-brand">
-            <span className="ea-brand-mark">E</span>
-            <span>EduAxis India<small>LEARN. PREPARE. PROGRESS.</small></span>
-          </a>
-          <button
-            type="button"
-            className="ea-mobile-menu-toggle"
-            aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
-            aria-expanded={mobileMenuOpen}
-            aria-controls="ea-mobile-navigation"
-            onClick={() => setMobileMenuOpen((open) => !open)}
-          >
-            <span></span><span></span><span></span>
-          </button>
-          <div id="ea-mobile-navigation" className={`ea-mobile-panel ${mobileMenuOpen ? "is-open" : ""}`}>
-            <nav className="ea-nav-links" aria-label="Main navigation">
-              <a href="/" onClick={() => setMobileMenuOpen(false)}>Home</a>
-              <a href="/courses" onClick={() => setMobileMenuOpen(false)}>Courses</a>
-              <a href="/mock-tests" onClick={() => setMobileMenuOpen(false)}>Mock Tests</a>
-              <a href="/study-materials" onClick={() => setMobileMenuOpen(false)}>Study Materials</a>
-              <a href="/career-updates" onClick={() => setMobileMenuOpen(false)}>Government Jobs & Updates</a>
-              <a href="/blogs" onClick={() => setMobileMenuOpen(false)}>Blogs</a>
-              <a href="/current-affairs" onClick={() => setMobileMenuOpen(false)}>Current Affairs</a>
-            </nav>
-            <div className="ea-nav-actions">
-              <div className="ea-header-social" aria-label="Connect with EduAxis India">
-                <a href="https://whatsapp.com/channel/0029Vb9hfdC9Gv7TbpnRxM3g" target="_blank" rel="noopener noreferrer" aria-label="EduAxis India WhatsApp Channel">W</a>
-                <a href="https://www.instagram.com/eduaxisindiateam/" target="_blank" rel="noopener noreferrer" aria-label="EduAxis India Instagram">◎</a>
-                <a href="https://www.facebook.com/eduaxisindia/" target="_blank" rel="noopener noreferrer" aria-label="EduAxis India Facebook">f</a>
-                <a href="https://t.me/eduaxisindia" target="_blank" rel="noopener noreferrer" aria-label="EduAxis India Telegram">➤</a>
-              </div>
-              {studentName ? <a className="ea-login" href="/student/dashboard" onClick={() => setMobileMenuOpen(false)}>Hi, {studentName} · Dashboard</a> : <a className="ea-login" href="/student/login" onClick={() => setMobileMenuOpen(false)}>Student Login</a>}
-            </div>
-          </div>
-        </div>
-      </header>
+      <PublicSiteHeader />
 
       <section className="ea-hero">
         <div className="ea-wrap ea-hero-grid">
@@ -248,7 +212,7 @@ export default function Home() {
             </p>
             <div className="ea-hero-actions">
               <a className="ea-button" href="/mock-tests">Explore Mock Tests →</a>
-              <a className="ea-button ea-button-outline" href="/government-jobs">Latest Government Jobs</a>
+              <a className="ea-button ea-button-outline" href="/career-updates">Government Jobs & Updates</a>
             </div>
             <div className="ea-hero-points">
               <span>✓ Free learning previews</span>
