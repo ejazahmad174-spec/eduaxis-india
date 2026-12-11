@@ -2,14 +2,15 @@
 .page {
   box-sizing: border-box;
   width: 100%;
-  max-width: 1320px;
   min-height: 100vh;
   margin: 0 auto;
-  padding: 30px 22px 64px;
+  padding: 0 0 64px;
   color: #172b3d;
   background: #f4f8fa;
 }
 .page * { box-sizing: border-box; }
+.page { font-family: 'DM Sans', sans-serif; }
+.page h1, .page h2, .page h3 { font-family: Manrope, 'DM Sans', sans-serif; }
 .backLink {
   display: inline-flex;
   align-items: center;
@@ -24,13 +25,22 @@
   text-decoration: none;
   cursor: pointer;
 }
+.mockHero {
+  background: linear-gradient(120deg, #102b46, #087f80);
+  color: #fff;
+  padding: 54px 24px 58px;
+}
+.mockHeroInner { width: min(1240px, 100%); margin: 0 auto; }
 .mockHeading {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   gap: 22px;
-  margin-bottom: 26px;
 }
+.mockHeading .eyebrow { color: #8fe5dc; }
+.mockHeading h1 { color: #fff; }
+.mockHeading p { color: #e2f1f2; }
+.mockHeading .search { border-color: #d5e6e8; }
 .eyebrow {
   color: #129b98;
   font-size: 11px;
@@ -41,7 +51,7 @@
 .mockHeading h1 {
   margin: 8px 0 7px;
   color: #102b46;
-  font: 800 clamp(28px, 4vw, 38px)/1.15 Manrope, "Segoe UI", sans-serif;
+  font: 800 clamp(28px, 4vw, 38px)/1.15 Manrope, 'DM Sans', sans-serif;
   letter-spacing: -1.2px;
 }
 .mockHeading p {
@@ -66,7 +76,7 @@
   border-color: #129b98;
   box-shadow: 0 0 0 3px #129b9818;
 }
-.group { margin-top: 34px; }
+.group { width: min(1320px, calc(100% - 48px)); margin: 34px auto 0; }
 .groupHeading {
   display: flex;
   align-items: flex-end;
@@ -74,10 +84,12 @@
   gap: 16px;
   margin-bottom: 16px;
 }
+.groupHeading > div { flex: 1 1 auto; min-width: 0; }
+.groupHeading .search { width: min(380px, 32vw); }
 .groupHeading h2 {
   margin: 0;
   color: #102b46;
-  font: 800 24px/1.25 Manrope, "Segoe UI", sans-serif;
+  font: 800 24px/1.25 Manrope, 'DM Sans', sans-serif;
   letter-spacing: -.5px;
 }
 .groupHeading p {
@@ -93,7 +105,7 @@
 }
 .seriesGrid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 17px;
 }
 .seriesCard {
@@ -162,7 +174,7 @@
 .seriesTitle {
   margin: 10px 0 7px;
   color: #102b46;
-  font: 800 20px/1.3 Manrope, "Segoe UI", sans-serif;
+  font: 800 20px/1.3 Manrope, 'DM Sans', sans-serif;
 }
 .seriesDescription {
   min-height: 40px;
@@ -254,7 +266,7 @@
 .detailCopy h1 {
   margin: 5px 0;
   color: #102b46;
-  font: 800 25px/1.25 Manrope, "Segoe UI", sans-serif;
+  font: 800 25px/1.25 Manrope, 'DM Sans', sans-serif;
 }
 .detailCopy p {
   margin: 0;
@@ -295,7 +307,7 @@
 .sectionHeading h2 {
   margin: 0;
   color: #102b46;
-  font: 800 21px/1.3 Manrope, "Segoe UI", sans-serif;
+  font: 800 21px/1.3 Manrope, 'DM Sans', sans-serif;
 }
 .sectionHeading p {
   margin: 4px 0 0;
@@ -338,7 +350,7 @@
 .testTitle {
   margin: 13px 0 9px;
   color: #102b46;
-  font: 750 17px/1.4 Manrope, "Segoe UI", sans-serif;
+  font: 750 17px/1.4 Manrope, 'DM Sans', sans-serif;
 }
 .testMeta {
   display: flex;
@@ -380,7 +392,7 @@
 .bundleOfferCopy strong {
   display: block;
   color: #102b46;
-  font: 800 16px/1.4 Manrope, "Segoe UI", sans-serif;
+  font: 800 16px/1.4 Manrope, 'DM Sans', sans-serif;
 }
 .bundleOfferCopy p {
   margin: 5px 0 0;
@@ -447,14 +459,23 @@
   .seriesGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mockHeading { align-items: flex-start; flex-direction: column; }
   .search { width: 100%; }
+  .groupHeading .search { width: min(380px, 100%); }
 }
 @media (max-width: 640px) {
-  .page { padding: 24px 14px 42px; }
+  .page { padding: 0 0 42px; }
   .seriesGrid, .testGrid { grid-template-columns: 1fr; }
   .seriesCard { min-height: 0; }
+  .group { width: calc(100% - 32px); }
   .groupHeading { align-items: flex-start; flex-direction: column; }
+  .groupHeading .search { width: 100%; }
   .detailTop { align-items: flex-start; flex-wrap: wrap; padding: 17px; }
   .detailCopy h1 { font-size: 21px; }
   .testSection { padding: 17px; }
   .sectionHeading { align-items: flex-start; flex-direction: column; }
+}
+
+@media (max-width: 720px) {
+  .mockHero { padding: 40px 18px 44px; }
+  .mockHeading { align-items: stretch; flex-direction: column; gap: 18px; }
+  .mockHeading .search { width: 100%; }
 }
