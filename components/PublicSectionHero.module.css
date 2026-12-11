@@ -12,7 +12,7 @@
 .features span:last-child{border-right:0}
 .artwork{position:relative;min-width:0;display:grid;place-items:center;min-height:240px}
 .artGlow{position:absolute;width:280px;height:210px;border-radius:50%;background:#1ee0c71c;filter:blur(16px)}
-.illustration{position:relative;z-index:1;width:min(100%,440px);height:auto;max-height:265px;overflow:visible;filter:drop-shadow(0 16px 22px #062d4a30)}
+.illustration{position:relative;z-index:1;width:min(80%,352px);height:auto;max-height:265px;overflow:visible;filter:drop-shadow(0 16px 22px #062d4a30)}
 .controls{margin-top:22px}
 @media(max-width:850px){.hero{padding:34px 22px}.inner{grid-template-columns:minmax(0,1fr) 280px;gap:14px}.copy h1{font-size:clamp(31px,5vw,44px)}.copy p{font-size:15px}.features span{font-size:12px;padding:0 10px}}
 @media(max-width:650px){.hero{padding:32px 18px 26px}.inner{grid-template-columns:1fr;gap:4px}.artwork{min-height:150px;max-height:175px;order:2}.illustration{max-height:175px;width:min(100%,340px)}.copy h1{font-size:36px}.copy p{font-size:15px}.features{gap:9px 0}.features span{padding:0 9px;font-size:11px}.features span:first-child{padding-left:0}.rule{width:84px;height:6px;margin:13px 0}.controls{margin-top:17px}}
