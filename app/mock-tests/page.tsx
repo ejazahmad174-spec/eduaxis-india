@@ -4,7 +4,9 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
-import StudentNavigation from "@/components/student/StudentNavigation";
+import PublicSiteHeader from '@/components/PublicSiteHeader';
+import StudentNavigation from '@/components/student/StudentNavigation';
+import PublicSectionHero from '@/components/PublicSectionHero';
 import styles from "./mock-tests.module.css";
 import { BSEB_CLASS_XII_BUNDLE_PRICE, BSEB_CLASS_XII_PLANNED_PREMIUM_TESTS, BSEB_CLASS_XII_SERIES, BSEB_LOGO_URL, MOCK_TEST_SERIES_GROUPS } from "@/lib/mock-test-series";
 
@@ -75,6 +77,8 @@ export default function StudentMockTestsPage() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [processingTest, setProcessingTest] = useState("");
+  const [studentAuthChecked, setStudentAuthChecked] = useState(false);
+  const [isStudentAuthenticated, setIsStudentAuthenticated] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -82,6 +86,7 @@ export default function StudentMockTestsPage() {
     async function loadTests() {
       if (!supabase) {
         setError("Website connection is not configured.");
+        setStudentAuthChecked(true);
         setLoading(false);
         return;
       }
@@ -96,6 +101,8 @@ export default function StudentMockTestsPage() {
       if (!active) return;
 
       const user = authError ? null : authData.user;
+      setIsStudentAuthenticated(!!user && !user.is_anonymous);
+      setStudentAuthChecked(true);
 
       const { data, error: testError } = await supabase
         .from("mock_tests")
@@ -515,32 +522,19 @@ export default function StudentMockTestsPage() {
 
   return (
     <main className={styles.page}>
-      <StudentNavigation />
+      {studentAuthChecked ? (
+        isStudentAuthenticated ? <StudentNavigation /> : <PublicSiteHeader />
+      ) : null}
 
       {!selectedSeries ? (
         <>
-          <a className={styles.backLink} href="/student/dashboard">
-            ← Back to Student Dashboard
-          </a>
-
-          <div className={styles.mockHeading}>
-            <div>
-              <div className={styles.eyebrow}>PRACTISE · EVALUATE · IMPROVE</div>
-              <h1>Popular Mock Test Series</h1>
-              <p>
-                Choose your BSEB Class XII stream and subject. Every subject has
-                its own 11-test bundle with one free test and ten premium tests planned.
-              </p>
-            </div>
-            <input
-              className={styles.search}
-              type="search"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search a subject or test series..."
-              aria-label="Search test series"
-            />
-          </div>
+          <PublicSectionHero
+            variant="mock-tests"
+            eyebrow="EDUAXIS INDIA · ONLINE TEST PRACTICE"
+            title="Popular Mock Test Series"
+            description="Choose from exam-wise and subject-wise mock tests to practise, improve your preparation and build confidence."
+            features={["Exam-wise practice", "Subject-wise series", "Free and premium tests"]}
+          />
 
           {message && <div className={styles.alert}>{message}</div>}
           {loading && <div className={styles.loading}>Loading published mock test series...</div>}
@@ -559,6 +553,16 @@ export default function StudentMockTestsPage() {
                         <h2>{group.name}</h2>
                         <p>{group.description}</p>
                       </div>
+                      {group.name === MOCK_TEST_SERIES_GROUPS[0]?.name && (
+                        <input
+                          className={styles.search}
+                          type="search"
+                          value={search}
+                          onChange={(event) => setSearch(event.target.value)}
+                          placeholder="Search mock tests by name or subject..."
+                          aria-label="Search test series"
+                        />
+                      )}
                       <span className={styles.groupCount}>{groupSeries.length} subject bundles</span>
                     </div>
 
