@@ -5,7 +5,6 @@ import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import styles from "./current-affairs.module.css";
 import PublicSiteHeader from '@/components/PublicSiteHeader';
-import StudentNavigation from '@/components/student/StudentNavigation';
 import PublicSectionHero from '@/components/PublicSectionHero';
 
 type CurrentAffairsItem = {
@@ -65,8 +64,6 @@ export default function CurrentAffairsPage() {
   const [selectedDate, setSelectedDate] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [studentAuthChecked, setStudentAuthChecked] = useState(false);
-  const [isStudentAuthenticated, setIsStudentAuthenticated] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -75,15 +72,12 @@ export default function CurrentAffairsPage() {
       if (!supabase) {
         setError("Current Affairs is temporarily unavailable. Please try again later.");
         setLoading(false);
-        setStudentAuthChecked(true);
         return;
       }
 
       const { data: authData, error: authError } = await supabase.auth.getUser();
       if (!active) return;
       const user = authError ? null : authData.user;
-      setIsStudentAuthenticated(Boolean(user && !user.is_anonymous));
-      setStudentAuthChecked(true);
 
       const { data, error: queryError } = await supabase
         .from("current_affairs_items")
@@ -147,7 +141,7 @@ export default function CurrentAffairsPage() {
 
   return (
     <main className={styles.page}>
-      {studentAuthChecked ? (isStudentAuthenticated ? <StudentNavigation /> : <PublicSiteHeader />) : null}
+      <PublicSiteHeader />
       <PublicSectionHero
         variant="current-affairs"
         eyebrow="EDUAXIS INDIA · DAILY UPDATES"
