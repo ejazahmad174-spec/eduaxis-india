@@ -99,7 +99,7 @@ CREATE TRIGGER platform_owner_immutable
   BEFORE UPDATE OR DELETE ON private.platform_owner
   FOR EACH ROW EXECUTE FUNCTION private.guard_platform_owner();
 
--- Protect the owner profile from legacy role-change paths as well.
+-- Protect the owner profile from legacy role changes, identity changes, and deletion.
 CREATE OR REPLACE FUNCTION private.guard_owner_profile_role()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -107,12 +107,17 @@ SECURITY DEFINER
 SET search_path = pg_catalog, private
 AS $function$
 BEGIN
-  IF NEW.role IS DISTINCT FROM OLD.role
-     AND EXISTS (
-       SELECT 1 FROM private.platform_owner po
-       WHERE po.user_id = OLD.id
-     ) THEN
-    RAISE EXCEPTION 'The Super Admin owner role cannot be changed.';
+  IF EXISTS (
+    SELECT 1 FROM private.platform_owner po
+    WHERE po.user_id = OLD.id
+  ) THEN
+    IF TG_OP = 'DELETE' THEN
+      RAISE EXCEPTION 'The Super Admin owner profile cannot be deleted.';
+    END IF;
+
+    IF NEW.id IS DISTINCT FROM OLD.id OR NEW.role IS DISTINCT FROM OLD.role THEN
+      RAISE EXCEPTION 'The Super Admin owner identity and role cannot be changed.';
+    END IF;
   END IF;
   RETURN NEW;
 END;
@@ -121,7 +126,7 @@ $function$;
 REVOKE ALL ON FUNCTION private.guard_owner_profile_role() FROM PUBLIC, anon, authenticated;
 DROP TRIGGER IF EXISTS protect_platform_owner_profile_role ON public.profiles;
 CREATE TRIGGER protect_platform_owner_profile_role
-  BEFORE UPDATE OF role ON public.profiles
+  BEFORE UPDATE OF id, role OR DELETE ON public.profiles
   FOR EACH ROW EXECUTE FUNCTION private.guard_owner_profile_role();
 
 -- Server-side permission predicate. The owner always has every permission.
